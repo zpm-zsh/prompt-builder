@@ -15,4 +15,6 @@ assert_eq 1 "$hooked" 'run_hooks calls precmd_functions'
 load_plugin colors
 assert_match $'\e\\[1m' "$c[bold]" 'load_plugin sources a plugin from PLUGINS_DIR'
 
+assert_eq 'red x' "$(plain '%{$c[red]%}red%{$c[reset]%} x')" 'plain strips colour escapes'
+
 harness_finish

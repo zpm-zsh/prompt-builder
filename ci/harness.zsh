@@ -47,6 +47,13 @@ render() {
   print -rn -- ${(%e)s}
 }
 
+# plain <string>: like render, with colour escapes removed too.
+plain() {
+  setopt local_options extended_glob
+  local out="$(render "$1")"
+  print -rn -- "${out//$'\e'\[[0-9;]#m/}"
+}
+
 run_hooks() {
   local f
   for f in $precmd_functions; do
