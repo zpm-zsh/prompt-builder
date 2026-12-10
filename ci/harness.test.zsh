@@ -19,6 +19,8 @@ assert_eq 'red x' "$(plain '%{$c[red]%}red%{$c[reset]%} x')" 'plain strips colou
 
 assert_eq 'link x' "$(plain $'\e]8;;file:///tmp\e\\link\e]8;;\e\\ x')" 'plain strips OSC 8 hyperlinks'
 
+assert_eq 'link x' "$(plain $'\e]8;;file:///tmp\alink\e]8;;\a x')" 'plain strips BEL-terminated OSC 8 hyperlinks'
+
 _t_status() { typeset -g seen=$? }
 precmd_functions=( _t_status )
 run_hooks 1

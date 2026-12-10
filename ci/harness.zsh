@@ -52,7 +52,7 @@ render() {
 plain() {
   setopt local_options extended_glob
   local out="$(render "$1")"
-  out="${out//$'\e'\]8;[^$'\e']#$'\e'\\/}"
+  out="${out//$'\e'\]8;[^$'\e'$'\a']#($'\e'\\|$'\a')/}"
   print -rn -- "${out//$'\e'\[[0-9;]#m/}"
 }
 
