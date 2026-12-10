@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>zpm prompt builder</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "ajv/dist/2020.js": "https://esm.sh/ajv@8.20.0/dist/2020.js",
+      "sortablejs": "https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/modular/sortable.esm.js"
+    }
+  }
+  </script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>zpm prompt builder</h1>
+    <p class="lead">Pick prompt segments, arrange them, copy the snippet into <code>.zshrc</code>.</p>
+  </header>
+
+  <section class="terminal-wrap">
+    <h2>Preview</h2>
+    <div id="terminal" class="terminal"></div>
+    <label class="width-control">Terminal width
+      <input id="width" type="range" min="40" max="200" value="120">
+      <output id="width-value">120</output> columns
+    </label>
+  </section>
+
+  <section>
+    <div class="lanes">
+      <div class="lane-box"><h2>Left prompt</h2><div id="lane-left" class="lane"></div></div>
+      <div class="lane-box"><h2>Right prompt</h2><div id="lane-right" class="lane"></div></div>
+      <div class="lane-box"><h2>Disabled</h2><div id="lane-disabled" class="lane"></div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Other prompts</h2>
+    <div id="extras" class="extras"></div>
+  </section>
+
+  <section>
+    <h2>Snippet</h2>
+    <div class="snippet-box">
+      <button id="copy" type="button">Copy</button>
+      <pre id="snippet"></pre>
+    </div>
+    <div id="commands" class="commands"></div>
+  </section>
+
+  <p id="skipped" class="skipped"></p>
+  <p id="error" class="error"></p>
+</main>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>

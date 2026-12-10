@@ -1,0 +1,147 @@
+:root {
+  color-scheme: dark;
+  --bg: #16181d;
+  --panel: #1f232b;
+  --card: #2a2f39;
+  --border: #3a414e;
+  --text: #dde1e7;
+  --muted: #8b93a1;
+  --accent: #6aa9ff;
+  --term-bg: #0c0d10;
+  --term-fg: #d3d7cf;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 1.5rem;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.45 system-ui, sans-serif;
+}
+
+main { max-width: 72rem; margin: 0 auto; display: grid; gap: 1.5rem; }
+h1 { margin: 0; font-size: 1.6rem; }
+h2 { margin: 0 0 .5rem; font-size: 1rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+.lead { margin: .25rem 0 0; color: var(--muted); }
+
+.mono, pre, .terminal { font-family: ui-monospace, "JetBrains Mono", "Fira Code", monospace; }
+
+.terminal-wrap { display: grid; gap: .75rem; }
+.terminal {
+  width: calc(var(--cols) * 1ch);
+  max-width: 100%;
+  min-height: 2.2em;
+  padding: .6em 1ch;
+  background: var(--term-bg);
+  color: var(--term-fg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  display: flex;
+  white-space: pre;
+  overflow: hidden;
+}
+.terminal .spacer { flex: 1; }
+.terminal .cursor { background: var(--term-fg); width: 1ch; display: inline-block; height: 1.2em; }
+.width-control { display: flex; align-items: center; gap: .75rem; }
+.width-control input { flex: 1; max-width: 24rem; }
+
+.lanes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; align-items: start; }
+.lane-box { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: .75rem; }
+.lane { min-height: 4rem; display: grid; gap: .5rem; align-content: start; }
+.lane:empty::before { content: "Drop segments here"; color: var(--muted); font-style: italic; padding: .5rem; }
+
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: .6rem .75rem; display: grid; gap: .4rem; }
+.card.sortable-ghost { opacity: .4; }
+.card-head { display: flex; gap: .5rem; align-items: baseline; cursor: grab; }
+.card-head strong { font-size: 1rem; }
+.card-head code { color: var(--muted); font-size: .8rem; }
+.card p { margin: 0; color: var(--muted); font-size: .85rem; }
+.card label { display: grid; gap: .15rem; font-size: .8rem; color: var(--muted); }
+.card label span.setting-name { font-family: ui-monospace, monospace; }
+.card .requires { font-size: .8rem; color: var(--muted); }
+.card .requires code { color: var(--text); }
+
+input[type="text"], input[type="number"], select {
+  background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: .3rem .4rem; font: inherit;
+}
+
+.extras { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; }
+.extras .switch { display: flex; align-items: center; gap: .5rem; background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: .5rem .75rem; }
+.extras .switch small { color: var(--muted); }
+
+.snippet-box { position: relative; }
+.snippet-box pre { margin: 0; padding: 1rem; background: var(--term-bg); border: 1px solid var(--border); border-radius: 6px; overflow-x: auto; }
+.snippet-box button { position: absolute; top: .5rem; right: .5rem; }
+button { background: var(--accent); color: #0b1220; border: 0; border-radius: 4px; padding: .35rem .8rem; font: inherit; font-weight: 600; cursor: pointer; }
+.commands { color: var(--muted); font-size: .9rem; margin-top: .5rem; }
+.skipped { color: var(--muted); font-size: .85rem; }
+.error { color: #ff7b72; }
+
+/* Colours: ANSI codes from zpm-zsh/colors; the paired 3x;9x names use the bright variant. */
+.c-base1 { color: #eeeeec; }
+.c-white { color: #eeeeec; }
+.c-base2 { color: #d3d7cf; }
+.c-light_grey { color: #d3d7cf; }
+.c-base3 { color: #555753; }
+.c-grey { color: #555753; }
+.c-base4 { color: #2e3436; }
+.c-black { color: #2e3436; }
+.c-purple { color: #ef2929; }
+.c-red { color: #cc0000; }
+.c-orange { color: #fce94f; }
+.c-yellow { color: #c4a000; }
+.c-chartreuse { color: #8ae234; }
+.c-green { color: #4e9a06; }
+.c-springgreen { color: #34e2e2; }
+.c-cyan { color: #06989a; }
+.c-azure { color: #729fcf; }
+.c-blue { color: #3465a4; }
+.c-violet { color: #ad7fa8; }
+.c-magenta { color: #75507b; }
+.c-light_red { color: #ef2929; }
+.c-light_green { color: #8ae234; }
+.c-light_yellow { color: #fce94f; }
+.c-light_blue { color: #729fcf; }
+.c-light_magenta { color: #ad7fa8; }
+.c-light_cyan { color: #34e2e2; }
+.c-bg_base1 { background-color: #eeeeec; }
+.c-bg_white { background-color: #eeeeec; }
+.c-bg_base2 { background-color: #d3d7cf; }
+.c-bg_light_grey { background-color: #d3d7cf; }
+.c-bg_base3 { background-color: #555753; }
+.c-bg_grey { background-color: #555753; }
+.c-bg_base4 { background-color: #2e3436; }
+.c-bg_black { background-color: #2e3436; }
+.c-bg_purple { background-color: #ef2929; }
+.c-bg_red { background-color: #cc0000; }
+.c-bg_orange { background-color: #fce94f; }
+.c-bg_yellow { background-color: #c4a000; }
+.c-bg_chartreuse { background-color: #8ae234; }
+.c-bg_green { background-color: #4e9a06; }
+.c-bg_springgreen { background-color: #34e2e2; }
+.c-bg_cyan { background-color: #06989a; }
+.c-bg_azure { background-color: #729fcf; }
+.c-bg_blue { background-color: #3465a4; }
+.c-bg_violet { background-color: #ad7fa8; }
+.c-bg_magenta { background-color: #75507b; }
+.c-bg_light_red { background-color: #ef2929; }
+.c-bg_light_green { background-color: #8ae234; }
+.c-bg_light_yellow { background-color: #fce94f; }
+.c-bg_light_blue { background-color: #729fcf; }
+.c-bg_light_magenta { background-color: #ad7fa8; }
+.c-bg_light_cyan { background-color: #34e2e2; }
+.c-default, .c-base { color: var(--term-fg); }
+.c-bg_default, .c-bg_base { background-color: transparent; }
+.c-bold { font-weight: 700; }
+.c-dim, .c-faint { opacity: .6; }
+.c-italic, .c-cursive { font-style: italic; }
+.c-underline { text-decoration: underline; }
+.c-double_underline { text-decoration: underline double; }
+.c-overline { text-decoration: overline; }
+.c-strike, .c-strikethrough { text-decoration: line-through; }
+.c-blink { animation: blink 1s steps(2, start) infinite; }
+.c-inverse, .c-reverse { filter: invert(1); }
+.c-hidden, .c-conceal { visibility: hidden; }
+@keyframes blink { to { visibility: hidden; } }

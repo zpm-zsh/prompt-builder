@@ -1,7 +1,6 @@
 import Ajv2020 from 'ajv/dist/2020.js';
-import { readFileSync } from 'node:fs';
+import schema from '../schema/prompt.schema.json' with { type: 'json' };
 
-const schema = JSON.parse(readFileSync(new URL('../schema/prompt.schema.json', import.meta.url), 'utf8'));
 const validateSchema = new Ajv2020({ allErrors: true }).compile(schema);
 
 const PLACEHOLDER = /\{([A-Za-z0-9_]+)\}/g;
