@@ -19,6 +19,12 @@ npm test
 
 The end-to-end tests need the plugins and `@zpm` in `$PLUGINS_DIR` and are skipped without them.
 
+To run a plugin's tests locally, point `PROMPT_BUILDER` at this checkout:
+
+```sh
+PROMPT_BUILDER=/path/to/prompt-builder zsh tests/pr-git.test.zsh
+```
+
 ## Manifest format
 
 Each plugin describes itself in a `prompt.json` in its root. The format is defined by [schema/prompt.schema.json](schema/prompt.schema.json); check a manifest with `node scripts/validate.mjs path/to/prompt.json`.
