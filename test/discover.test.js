@@ -45,7 +45,7 @@ test('discover skips invalid', async () => {
   const byRepo = Object.fromEntries(skipped.map((s) => [s.repo, s.reason]));
   assert.deepEqual(Object.keys(byRepo).sort(), ['pr-bad', 'pr-garbage', 'pr-missing']);
   assert.match(byRepo['pr-missing'], /404/);
-  assert.match(byRepo['pr-bad'], /additional|unknown|not allowed|"/i);
+  assert.match(byRepo['pr-bad'], /must NOT have additional properties/);
   assert.match(byRepo['pr-garbage'], /JSON/i);
 });
 

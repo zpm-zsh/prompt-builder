@@ -1,10 +1,11 @@
 import { createServer } from 'node:http';
+import { homedir } from 'node:os';
 import { readdir, readFile, access } from 'node:fs/promises';
 import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const pluginsDir = process.env.PLUGINS_DIR ?? '/home/grigorii/.local/share/zsh/plugins';
+const pluginsDir = process.env.PLUGINS_DIR ?? join(homedir(), '.local/share/zsh/plugins');
 const port = Number(process.argv[2] ?? 8080);
 const PREFIX = 'zpm-zsh---';
 

@@ -128,17 +128,22 @@ function card(plugin) {
 
 function extraSwitch(plugin) {
   const manifest = manifests.get(plugin);
-  return h('label', { class: 'switch' },
-    h('input', {
-      type: 'checkbox',
-      checked: '',
-      onChange: (event) => {
-        if (event.target.checked) disabledExtras.delete(plugin);
-        else disabledExtras.add(plugin);
-        update();
-      },
-    }),
-    h('span', {}, h('strong', { text: manifest.name }), ' ', h('small', { text: `${manifest.target} - ${manifest.description}` })),
+  const settings = h('div', { class: 'extra-settings' },
+    ...Object.entries(manifest.settings).map(([name, spec]) => settingInput(plugin, name, spec)));
+  const toggle = h('input', {
+    type: 'checkbox',
+    checked: '',
+    onChange: (event) => {
+      if (event.target.checked) disabledExtras.delete(plugin);
+      else disabledExtras.add(plugin);
+      settings.hidden = !event.target.checked;
+      update();
+    },
+  });
+  return h('div', { class: 'switch' },
+    h('label', {}, toggle, ' ', h('strong', { text: manifest.name }), ' ',
+      h('small', { text: `${manifest.target} - ${manifest.description}` })),
+    settings,
   );
 }
 
@@ -183,8 +188,13 @@ async function main() {
     update();
   });
   $('copy').addEventListener('click', async (event) => {
-    await navigator.clipboard.writeText($('snippet').textContent);
-    event.target.textContent = 'Copied';
+    let label = 'Copied';
+    try {
+      await navigator.clipboard.writeText($('snippet').textContent);
+    } catch {
+      label = 'Copy failed';
+    }
+    event.target.textContent = label;
     setTimeout(() => { event.target.textContent = 'Copy'; }, 1500);
   });
   update();
