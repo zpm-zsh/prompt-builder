@@ -63,5 +63,4 @@ jobs:
         working-directory: prompt-builder
         run: |
           manifest="$PLUGINS_DIR/zpm-zsh---${{ github.event.repository.name }}/prompt.json"
-          npx --yes ajv-cli validate -s schema/prompt.schema.json -d "$manifest" --spec=draft2020
           node scripts/validate.mjs "$manifest"

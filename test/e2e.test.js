@@ -12,8 +12,12 @@ const PLUGINS_DIR = process.env.PLUGINS_DIR ?? join(homedir(), '.local/share/zsh
 const HARNESS = join(here, '../ci/harness.zsh');
 const RUN = join(here, 'e2e/run.zsh');
 
+const skip = existsSync(join(PLUGINS_DIR, '@zpm'))
+  ? false
+  : `PLUGINS_DIR (${PLUGINS_DIR}) or its @zpm directory is missing`;
+
 const manifests = new Map();
-for (const dir of readdirSync(PLUGINS_DIR).filter((d) => d.startsWith('zpm-zsh---pr-'))) {
+for (const dir of (skip ? [] : readdirSync(PLUGINS_DIR)).filter((d) => d.startsWith('zpm-zsh---pr-'))) {
   const file = join(PLUGINS_DIR, dir, 'prompt.json');
   if (!existsSync(file)) continue;
   const manifest = JSON.parse(readFileSync(file, 'utf8'));
@@ -77,7 +81,7 @@ function runLayout(state) {
 const chosen = (state) => [...state.left, ...state.right, ...state.extras];
 const loaded = (run) => run.PLUGINS.split(' ');
 
-test('default layout loads every chosen plugin and renders the prompt', () => {
+test('default layout loads every chosen plugin and renders the prompt', { skip }, () => {
   const state = {
     left: ['is-root', 'user'].map(z),
     right: ['return', 'exec-time', 'node', 'python', 'php', 'rust', 'git', 'cwd'].map(z),
@@ -98,7 +102,7 @@ test('default layout loads every chosen plugin and renders the prompt', () => {
   assert.ok(caches.length >= 2, `cache not written: ${caches}`);
 });
 
-test('custom layout keeps its setting on the cold and the warm start', () => {
+test('custom layout keeps its setting on the cold and the warm start', { skip }, () => {
   const state = {
     left: ['git', 'user'].map(z),
     right: ['cwd'].map(z),

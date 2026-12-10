@@ -53,14 +53,22 @@ function lineFor(plugins, trailing = '') {
   return wrap;
 }
 
+function visibleLength(line) {
+  return [...line.textContent].length;
+}
+
 function renderPreview() {
   const terminal = $('terminal');
   terminal.style.setProperty('--cols', width);
+  const left = lineFor(state.left, ' ');
+  const right = lineFor(state.right);
+  // zsh drops the right prompt when both prompts do not fit on one line.
+  const fits = visibleLength(left) + visibleLength(right) <= width;
   terminal.replaceChildren(
-    lineFor(state.left, ' '),
+    left,
     h('span', { class: 'cursor' }),
     h('span', { class: 'spacer' }),
-    lineFor(state.right),
+    ...(fits ? [right] : []),
   );
 }
 
