@@ -17,4 +17,11 @@ assert_match $'\e\\[1m' "$c[bold]" 'load_plugin sources a plugin from PLUGINS_DI
 
 assert_eq 'red x' "$(plain '%{$c[red]%}red%{$c[reset]%} x')" 'plain strips colour escapes'
 
+assert_eq 'link x' "$(plain $'\e]8;;file:///tmp\e\\link\e]8;;\e\\ x')" 'plain strips OSC 8 hyperlinks'
+
+_t_status() { typeset -g seen=$? }
+precmd_functions=( _t_status )
+run_hooks 1
+assert_eq 1 "$seen" 'run_hooks passes the given exit status'
+
 harness_finish

@@ -37,6 +37,7 @@ load_plugin() {
     print -u2 -r -- "load_plugin: expected one *.plugin.zsh in $PLUGINS_DIR/zpm-zsh---$1, found $#files"
     return 1
   fi
+  [[ -d "${files[1]:h}/functions" ]] && fpath+=( "${files[1]:h}/functions" )
   (){ local ZERO="$files[1]"; source "$files[1]"; }
 }
 
@@ -51,12 +52,15 @@ render() {
 plain() {
   setopt local_options extended_glob
   local out="$(render "$1")"
+  out="${out//$'\e'\]8;[^$'\e']#$'\e'\\/}"
   print -rn -- "${out//$'\e'\[[0-9;]#m/}"
 }
 
+# run_hooks [status]: call every precmd function with $? set to status (default 0).
 run_hooks() {
-  local f
+  local f st=${1:-0}
   for f in $precmd_functions; do
+    (( st == 0 )) || (){ return $st }
     "$f"
   done
 }
