@@ -21,19 +21,26 @@ body {
   font: 15px/1.45 system-ui, sans-serif;
 }
 
-main { max-width: 72rem; margin: 0 auto; display: grid; gap: 1.5rem; }
+main { max-width: 72rem; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
 h1 { margin: 0; font-size: 1.6rem; }
 h2 { margin: 0 0 .5rem; font-size: 1rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
 .lead { margin: .25rem 0 0; color: var(--muted); }
 
-.mono, pre, .terminal { font-family: ui-monospace, "JetBrains Mono", "Fira Code", monospace; }
+@font-face {
+  font-family: "Symbols Nerd Font Mono";
+  src: url("https://cdn.jsdelivr.net/gh/ryanoasis/nerd-fonts@v3.4.0/patched-fonts/NerdFontsSymbolsOnly/SymbolsNerdFontMono-Regular.ttf") format("truetype");
+}
 
-.terminal-wrap { display: grid; gap: .5rem; }
+.mono, pre, .terminal, .chip, .tray .chip { font-family: ui-monospace, "JetBrains Mono", "Fira Code", monospace, "Symbols Nerd Font Mono"; }
+
+.terminal-wrap { display: grid; gap: .5rem; min-width: 0; }
+.terminal-scroll { overflow-x: auto; max-width: 100%; }
 .terminal {
+  box-sizing: content-box;
   width: calc(var(--cols) * 1ch);
-  max-width: 100%;
+  flex-shrink: 0;
   min-height: 2.2em;
-  padding: .6em 1ch;
+  padding: .6em 0;
   background: var(--term-bg);
   color: var(--term-fg);
   border: 1px solid var(--border);
