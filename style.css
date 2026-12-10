@@ -28,7 +28,7 @@ h2 { margin: 0 0 .5rem; font-size: 1rem; color: var(--muted); font-weight: 600; 
 
 .mono, pre, .terminal { font-family: ui-monospace, "JetBrains Mono", "Fira Code", monospace; }
 
-.terminal-wrap { display: grid; gap: .75rem; }
+.terminal-wrap { display: grid; gap: .5rem; }
 .terminal {
   width: calc(var(--cols) * 1ch);
   max-width: 100%;
@@ -47,32 +47,37 @@ h2 { margin: 0 0 .5rem; font-size: 1rem; color: var(--muted); font-weight: 600; 
 .width-control { display: flex; align-items: center; gap: .75rem; }
 .width-control input { flex: 1; max-width: 24rem; }
 
-.lanes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; align-items: start; }
-.lane-box { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: .75rem; }
-.lane { min-height: 4rem; display: grid; gap: .5rem; align-content: start; }
-.lane:empty::before { content: "Drop segments here"; color: var(--muted); font-style: italic; padding: .5rem; }
-
-.card { background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: .6rem .75rem; display: grid; gap: .4rem; }
-.card.sortable-ghost { opacity: .4; }
-.card-head { display: flex; gap: .5rem; align-items: baseline; cursor: grab; }
+.card-head { display: flex; gap: .5rem; align-items: baseline; }
 .card-head strong { font-size: 1rem; }
 .card-head code { color: var(--muted); font-size: .8rem; }
-.card p { margin: 0; color: var(--muted); font-size: .85rem; }
-.card label { display: grid; gap: .15rem; font-size: .8rem; color: var(--muted); }
-.card label span.setting-name { font-family: ui-monospace, monospace; }
-.card .requires { font-size: .8rem; color: var(--muted); }
-.card .requires code { color: var(--text); }
+.panel p { margin: 0; color: var(--muted); font-size: .85rem; }
+.panel label { display: grid; gap: .15rem; font-size: .8rem; color: var(--muted); }
+.panel label span.setting-name { font-family: ui-monospace, monospace; }
+.panel .requires { font-size: .8rem; color: var(--muted); }
+.panel .requires code { color: var(--text); }
+.panel { background: var(--panel); border: 1px solid var(--accent); border-radius: 6px; padding: .6rem .75rem; display: grid; gap: .4rem; max-width: 32rem; }
+.panel[hidden] { display: none; }
+
+.part { display: flex; min-width: 2ch; min-height: 1.3em; }
+.chip { cursor: grab; white-space: pre; border-radius: 3px; outline: 1px solid transparent; }
+.chip:hover { outline-color: var(--border); }
+.chip.selected, .extra-chip.selected { outline: 2px solid var(--accent); }
+.chip.empty { opacity: .35; font-style: italic; }
+.chip.sortable-ghost { opacity: .4; }
+.right-hidden .part-right { opacity: .35; }
+.tray-row { display: flex; align-items: center; gap: .6rem; }
+.tray-label { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; min-width: 3rem; }
+.tray { display: flex; flex-wrap: wrap; gap: .35rem; min-height: 1.8rem; flex: 1; }
+.tray .chip { background: var(--card); border: 1px solid var(--border); padding: .1rem .5rem; opacity: 1; font-style: normal; font-size: .85rem; font-family: ui-monospace, monospace; }
+.tray:empty::before { content: "drop here to disable"; color: var(--muted); font-size: .8rem; font-style: italic; }
 
 input[type="text"], input[type="number"], select {
   background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: .3rem .4rem; font: inherit;
 }
 
-.extras { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; }
-.extras .switch { display: grid; gap: .5rem; background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: .5rem .75rem; }
-.extra-settings { display: grid; gap: .4rem; font-size: .8rem; color: var(--muted); }
-.extra-settings label { display: grid; gap: .15rem; }
-.extra-settings[hidden] { display: none; }
-.extras .switch small { color: var(--muted); }
+.extras { display: flex; flex-wrap: wrap; gap: .35rem; }
+.extra-chip { display: inline-flex; align-items: center; gap: .3rem; background: var(--card); border: 1px solid var(--border); border-radius: 4px; padding: .1rem .5rem; font-size: .85rem; }
+.extra-chip button.name { background: none; color: var(--text); padding: 0; font-weight: 400; }
 
 .snippet-box { position: relative; }
 .snippet-box pre { margin: 0; padding: 1rem; background: var(--term-bg); border: 1px solid var(--border); border-radius: 6px; overflow-x: auto; }

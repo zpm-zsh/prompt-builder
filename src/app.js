@@ -26,13 +26,13 @@ const disabledExtras = new Set();
 let manifests = new Map();
 let width = 120;
 
-function laneOrder(id) {
-  return [...$(id).children].map((card) => card.dataset.plugin);
+function partOrder(id) {
+  return [...$(id).children].map((chip) => chip.dataset.plugin);
 }
 
-function readLanes() {
-  state.left = laneOrder('lane-left');
-  state.right = laneOrder('lane-right');
+function readParts() {
+  state.left = partOrder('part-left');
+  state.right = partOrder('part-right');
 }
 
 function spansFor(plugin) {
@@ -42,34 +42,44 @@ function spansFor(plugin) {
   return renderSpans(manifest, variant, state.settings[plugin]);
 }
 
-function lineFor(plugins, trailing = '') {
-  const wrap = h('span');
-  for (const plugin of plugins) {
-    for (const span of spansFor(plugin)) {
-      wrap.append(h('span', { class: span.classes.join(' '), text: span.text }));
-    }
-  }
-  if (trailing) wrap.append(trailing);
-  return wrap;
+function textLength(plugins) {
+  return plugins.reduce((sum, plugin) =>
+    sum + spansFor(plugin).reduce((n, span) => n + [...span.text].length, 0), 0);
 }
 
-function visibleLength(line) {
-  return [...line.textContent].length;
+function fillChip(chip) {
+  const plugin = chip.dataset.plugin;
+  const spans = spansFor(plugin);
+  if (spans.length) {
+    chip.classList.remove('empty');
+    chip.replaceChildren(...spans.map((span) => h('span', { class: span.classes.join(' '), text: span.text })));
+  } else {
+    chip.classList.add('empty');
+    chip.replaceChildren(h('span', { text: manifests.get(plugin).name }));
+  }
+}
+
+function makeChip(plugin) {
+  return h('span', {
+    class: 'chip',
+    'data-plugin': plugin,
+    title: manifests.get(plugin).name,
+    onClick: () => togglePanel(plugin),
+  });
 }
 
 function renderPreview() {
   const terminal = $('terminal');
   terminal.style.setProperty('--cols', width);
-  const left = lineFor(state.left, ' ');
-  const right = lineFor(state.right);
   // zsh drops the right prompt when both prompts do not fit on one line.
-  const fits = visibleLength(left) + visibleLength(right) <= width;
-  terminal.replaceChildren(
-    left,
-    h('span', { class: 'cursor' }),
-    h('span', { class: 'spacer' }),
-    ...(fits ? [right] : []),
-  );
+  const fits = textLength(state.left) + 1 + textLength(state.right) <= width;
+  terminal.classList.toggle('right-hidden', !fits);
+  $('part-right').title = fits ? '' : 'zsh hides the right prompt at this width';
+  for (const chip of terminal.querySelectorAll('.chip')) fillChip(chip);
+  for (const chip of $('tray').querySelectorAll('.chip')) {
+    chip.classList.add('empty');
+    chip.replaceChildren(h('span', { text: manifests.get(chip.dataset.plugin).name }));
+  }
 }
 
 function currentState() {
@@ -94,6 +104,7 @@ function update() {
 }
 
 function settingInput(plugin, name, spec) {
+  const current = state.settings[plugin]?.[name];
   const input = h('input', {
     type: spec.type === 'number' ? 'number' : 'text',
     placeholder: String(spec.default),
@@ -107,6 +118,7 @@ function settingInput(plugin, name, spec) {
       update();
     },
   });
+  if (current !== undefined) input.value = String(current);
   return h('label', {},
     h('span', { class: 'setting-name', text: name }),
     input,
@@ -114,44 +126,69 @@ function settingInput(plugin, name, spec) {
   );
 }
 
-function card(plugin) {
+let selected = null;
+
+function markSelected() {
+  for (const el of document.querySelectorAll('[data-plugin]')) {
+    el.classList.toggle('selected', el.dataset.plugin === selected);
+  }
+}
+
+function closePanel() {
+  selected = null;
+  $('panel').hidden = true;
+  $('panel').replaceChildren();
+  markSelected();
+}
+
+function togglePanel(plugin) {
+  if (selected === plugin) return closePanel();
+  selected = plugin;
   const manifest = manifests.get(plugin);
-  const variantSelect = h('select', {
-    onChange: (event) => {
-      state.variants[plugin] = event.target.value;
-      update();
-    },
-  }, ...manifest.variants.map((v) => h('option', { value: v.id, title: v.description, text: v.id })));
   const commands = manifest.requires?.commands ?? [];
-  return h('div', { class: 'card', 'data-plugin': plugin },
+  const variantPicker = manifest.target === 'segment'
+    ? [h('label', {}, h('span', { text: 'Preview variant' }),
+      h('select', {
+        onChange: (event) => {
+          state.variants[plugin] = event.target.value;
+          update();
+        },
+      }, ...manifest.variants.map((v) => h('option', {
+        value: v.id,
+        title: v.description,
+        text: v.id,
+        ...((state.variants[plugin] ?? manifest.variants[0].id) === v.id ? { selected: '' } : {}),
+      }))))]
+    : [];
+  $('panel').replaceChildren(
     h('div', { class: 'card-head' }, h('strong', { text: manifest.name }), h('code', { text: plugin })),
     h('p', { text: manifest.description }),
-    h('label', {}, h('span', { text: 'Preview variant' }), variantSelect),
+    ...variantPicker,
     ...Object.entries(manifest.settings).map(([name, spec]) => settingInput(plugin, name, spec)),
     ...(commands.length
       ? [h('div', { class: 'requires' }, 'Requires: ', ...commands.flatMap((c, i) => [i ? ', ' : '', h('code', { text: c })]))]
       : []),
   );
+  $('panel').hidden = false;
+  markSelected();
 }
 
 function extraSwitch(plugin) {
   const manifest = manifests.get(plugin);
-  const settings = h('div', { class: 'extra-settings' },
-    ...Object.entries(manifest.settings).map(([name, spec]) => settingInput(plugin, name, spec)));
   const toggle = h('input', {
     type: 'checkbox',
     checked: '',
+    title: 'Enable',
     onChange: (event) => {
       if (event.target.checked) disabledExtras.delete(plugin);
       else disabledExtras.add(plugin);
-      settings.hidden = !event.target.checked;
       update();
     },
   });
-  return h('div', { class: 'switch' },
-    h('label', {}, toggle, ' ', h('strong', { text: manifest.name }), ' ',
-      h('small', { text: `${manifest.target} - ${manifest.description}` })),
-    settings,
+  return h('span', { class: 'extra-chip', 'data-plugin': plugin },
+    toggle,
+    h('button', { type: 'button', class: 'name', title: manifest.description, text: manifest.name,
+      onClick: () => togglePanel(plugin) }),
   );
 }
 
@@ -160,25 +197,24 @@ function build() {
   const left = INITIAL_LEFT.map(fullName).filter((p) => segments.includes(p));
   const right = INITIAL_RIGHT.map(fullName).filter((p) => segments.includes(p));
   const disabled = segments.filter((p) => !left.includes(p) && !right.includes(p));
-  $('lane-left').append(...left.map(card));
-  $('lane-right').append(...right.map(card));
-  $('lane-disabled').append(...disabled.map(card));
+  $('part-left').append(...left.map(makeChip));
+  $('part-right').append(...right.map(makeChip));
+  $('tray').append(...disabled.map(makeChip));
 
   state.extras = [...manifests.values()].filter((m) => m.target !== 'segment').map((m) => m.plugin);
   $('extras').append(...state.extras.map(extraSwitch));
 
-  for (const id of ['lane-left', 'lane-right', 'lane-disabled']) {
+  for (const id of ['part-left', 'part-right', 'tray']) {
     new Sortable($(id), {
       group: 'segments',
       animation: 150,
-      handle: '.card-head',
       onSort: () => {
-        readLanes();
+        readParts();
         update();
       },
     });
   }
-  readLanes();
+  readParts();
 }
 
 async function main() {
@@ -204,6 +240,12 @@ async function main() {
     }
     event.target.textContent = label;
     setTimeout(() => { event.target.textContent = 'Copy'; }, 1500);
+  });
+  document.addEventListener('click', (event) => {
+    if (selected && !event.target.closest('#panel, .chip, .extra-chip')) closePanel();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closePanel();
   });
   update();
 }

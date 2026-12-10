@@ -18,29 +18,23 @@
 <main>
   <header>
     <h1>zpm prompt builder</h1>
-    <p class="lead">Pick prompt segments, arrange them, copy the snippet into <code>.zshrc</code>.</p>
+    <p class="lead">Drag segments in the preview, click one to edit it, copy the snippet into <code>.zshrc</code>.</p>
   </header>
 
   <section class="terminal-wrap">
-    <h2>Preview</h2>
-    <div id="terminal" class="terminal"></div>
-    <label class="width-control">Terminal width
-      <input id="width" type="range" min="40" max="200" value="120">
-      <output id="width-value">120</output> columns
-    </label>
-  </section>
-
-  <section>
-    <div class="lanes">
-      <div class="lane-box"><h2>Left prompt</h2><div id="lane-left" class="lane"></div></div>
-      <div class="lane-box"><h2>Right prompt</h2><div id="lane-right" class="lane"></div></div>
-      <div class="lane-box"><h2>Disabled</h2><div id="lane-disabled" class="lane"></div></div>
+    <div id="terminal" class="terminal">
+      <span id="part-left" class="part part-left"></span>
+      <span class="cursor"></span>
+      <span class="spacer"></span>
+      <span id="part-right" class="part part-right"></span>
     </div>
-  </section>
-
-  <section>
-    <h2>Other prompts</h2>
-    <div id="extras" class="extras"></div>
+    <label class="width-control">Width
+      <input id="width" type="range" min="40" max="200" value="120">
+      <output id="width-value">120</output> cols
+    </label>
+    <div class="tray-row"><span class="tray-label">Off</span><div id="tray" class="tray"></div></div>
+    <div class="tray-row"><span class="tray-label">Extra</span><div id="extras" class="extras"></div></div>
+    <div id="panel" class="panel" hidden></div>
   </section>
 
   <section>
