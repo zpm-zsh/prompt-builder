@@ -1,0 +1,14 @@
+{
+  "name": "prompt-builder",
+  "version": "0.0.0",
+  "scripts": {
+    "test": "node --test",
+    "validate": "node scripts/validate.mjs"
+  },
+  "type": "module",
+  "devDependencies": {
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1"
+  },
+  "private": true
+}

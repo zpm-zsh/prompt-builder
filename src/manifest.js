@@ -1,0 +1,53 @@
+import Ajv2020 from 'ajv/dist/2020.js';
+import { readFileSync } from 'node:fs';
+
+const schema = JSON.parse(readFileSync(new URL('../schema/prompt.schema.json', import.meta.url), 'utf8'));
+const validateSchema = new Ajv2020({ allErrors: true }).compile(schema);
+
+const PLACEHOLDER = /\{([A-Za-z0-9_]+)\}/g;
+
+function schemaErrors(errors) {
+  return errors.map((e) => {
+    const extra = e.params.additionalProperty ? ` "${e.params.additionalProperty}"` : '';
+    return `${e.instancePath || '/'} ${e.message}${extra}`;
+  });
+}
+
+function semanticErrors(m) {
+  const errors = [];
+  const settings = new Set(Object.keys(m.settings));
+
+  const seen = new Set();
+  for (const v of m.variants) {
+    if (seen.has(v.id)) errors.push(`duplicate variant id "${v.id}"`);
+    seen.add(v.id);
+  }
+
+  for (const v of m.variants) {
+    for (const span of v.sample) {
+      for (const [, name] of span.text.matchAll(PLACEHOLDER)) {
+        if (!settings.has(name)) {
+          errors.push(`variant "${v.id}": sample uses {${name}}, which is not a setting`);
+        }
+      }
+    }
+  }
+
+  for (const rule of m.width ?? []) {
+    if (!settings.has(rule.below)) {
+      errors.push(`width rule: "${rule.below}" is not a setting`);
+    }
+    if (!seen.has(rule.variant)) {
+      errors.push(`width rule: variant "${rule.variant}" does not exist`);
+    }
+  }
+  return errors;
+}
+
+export function validateManifest(manifest) {
+  if (!validateSchema(manifest)) {
+    return { ok: false, errors: schemaErrors(validateSchema.errors) };
+  }
+  const errors = semanticErrors(manifest);
+  return { ok: errors.length === 0, errors };
+}

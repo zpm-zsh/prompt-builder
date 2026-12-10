@@ -1,0 +1,67 @@
+name: plugin-test
+
+on:
+  workflow_call:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      PLUGINS_DIR: ${{ github.workspace }}/plugins
+      PROMPT_BUILDER: ${{ github.workspace }}/prompt-builder
+    steps:
+      - name: Install zsh
+        run: sudo apt-get update && sudo apt-get install -y zsh
+
+      - name: Check out the plugin
+        uses: actions/checkout@v4
+        with:
+          path: plugins/zpm-zsh---${{ github.event.repository.name }}
+
+      - name: Check out the dependency plugins
+        uses: actions/checkout@v4
+        with:
+          repository: zpm-zsh/colors
+          path: plugins/zpm-zsh---colors
+
+      - uses: actions/checkout@v4
+        with:
+          repository: zpm-zsh/helpers
+          path: plugins/zpm-zsh---helpers
+
+      - uses: actions/checkout@v4
+        with:
+          repository: zpm-zsh/pretty-time-zsh
+          path: plugins/zpm-zsh---pretty-time-zsh
+
+      - name: Check out prompt-builder
+        uses: actions/checkout@v4
+        with:
+          repository: zpm-zsh/prompt-builder
+          path: prompt-builder
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install prompt-builder dependencies
+        working-directory: prompt-builder
+        run: npm ci
+
+      - name: Run the plugin tests
+        working-directory: plugins/zpm-zsh---${{ github.event.repository.name }}
+        run: |
+          shopt -s nullglob
+          status=0
+          for t in tests/*.test.zsh; do
+            echo "== $t"
+            zsh "$t" || status=1
+          done
+          exit $status
+
+      - name: Validate prompt.json against the schema
+        working-directory: prompt-builder
+        run: |
+          manifest="$PLUGINS_DIR/zpm-zsh---${{ github.event.repository.name }}/prompt.json"
+          npx --yes ajv-cli validate -s schema/prompt.schema.json -d "$manifest" --spec=draft2020
+          node scripts/validate.mjs "$manifest"
