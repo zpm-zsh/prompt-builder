@@ -3,7 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>zpm prompt builder</title>
+  <title>zsh prompt builder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Recursive:wght,CASL,MONO@300..800,0,0..1&display=swap">
   <link rel="stylesheet" href="style.css">
   <script type="importmap">
   {
@@ -15,44 +18,59 @@
   </script>
 </head>
 <body>
-<main>
-  <header>
-    <h1>zpm prompt builder</h1>
-    <p class="lead">Drag pieces into the prompt lines, click one to edit it, copy the snippet into <code>.zshrc</code>.</p>
-  </header>
+<header class="app-header">
+  <div class="titles">
+    <h1>zsh prompt builder</h1>
+    <p>Drag pieces into the terminal, click one to change it.</p>
+  </div>
+  <nav class="actions">
+    <a class="quiet-link" href="https://github.com/zpm-zsh/prompt-builder">Source on GitHub</a>
+    <button id="copy" class="primary" type="button">Copy snippet</button>
+  </nav>
+</header>
 
-  <section class="workspace">
-    <aside class="pieces-box">
-      <h2>Pieces</h2>
-      <div id="pieces"></div>
-      <p class="hint">Drag a piece into a prompt line. Drag it back here to remove it.</p>
-    </aside>
-    <div class="terminal-wrap">
-      <div class="terminal-scroll"><div id="terminal" class="terminal"></div></div>
-      <details class="situation" open>
-        <summary>Situation</summary>
-        <div id="situation-flags" class="flags"></div>
-      </details>
-      <label class="width-control">Width
-        <input id="width" type="range" min="40" max="200" value="120">
-        <output id="width-value">120</output> cols
-      </label>
-      <div id="panel" class="panel" hidden></div>
-    </div>
-  </section>
+<main class="workbench">
+  <aside class="column pieces-column" aria-labelledby="pieces-heading">
+    <h2 id="pieces-heading">Pieces</h2>
+    <div id="pieces"></div>
+  </aside>
 
-  <section>
-    <h2>Snippet</h2>
-    <div class="snippet-box">
-      <button id="copy" type="button">Copy</button>
+  <div class="column center-column">
+    <section class="stage" aria-label="Preview">
+      <div class="stage-scroll">
+        <div class="window" id="window">
+          <div class="window-bar">
+            <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span id="window-title">zsh — 120 columns</span>
+          </div>
+          <div id="terminal" class="terminal"></div>
+          <div id="resize" class="resize" role="separator" tabindex="0" aria-orientation="vertical"
+               aria-label="Terminal width in columns" aria-valuemin="40" aria-valuemax="200" aria-valuenow="120"></div>
+        </div>
+      </div>
+    </section>
+
+    <details class="snippet" open>
+      <summary>~/.zshrc snippet</summary>
       <pre id="snippet"></pre>
-    </div>
-    <p class="hint">After changing .zshrc, run <code>zpm clean</code> and open a new shell.</p>
-    <div id="commands" class="commands"></div>
-  </section>
+      <p class="meta">After changing .zshrc, run <code>zpm clean</code> and open a new shell.</p>
+      <p id="commands" class="meta"></p>
+    </details>
 
-  <p id="skipped" class="skipped"></p>
-  <p id="error" class="error"></p>
+    <div class="messages">
+      <p id="skipped" class="meta"></p>
+      <p id="error" class="error"></p>
+    </div>
+  </div>
+
+  <aside class="column side-column">
+    <section id="situation" aria-labelledby="situation-heading">
+      <h2 id="situation-heading">Situation</h2>
+      <p class="meta">What the preview shows.</p>
+      <div id="situation-flags"></div>
+    </section>
+    <section id="inspector" hidden></section>
+  </aside>
 </main>
 <script type="module" src="src/app.js"></script>
 </body>
