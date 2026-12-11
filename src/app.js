@@ -331,6 +331,7 @@ function pieceRow(manifest) {
   const spans = (shown ? renderSpans(manifest, shown, state.settings[plugin]) : [])
     .filter((span, i) => !(i === 0 && manifest.target === 'segment' && span.text === ' '));
   const lanes = usedIn(plugin);
+  const alt = manifests.get(manifest.alternativeTo);
   const key = 'piece:' + plugin;
   const sample = spans.length
     ? h('span', { class: 'swatch-text' }, ...spanNodes(spans))
@@ -348,6 +349,7 @@ function pieceRow(manifest) {
   h('span', { class: 'swatch' }, sample),
   h('span', { class: 'piece-label' },
     h('span', { class: 'piece-name', text: manifest.name }),
+    ...(alt ? [h('span', { class: 'piece-alt', text: 'Alternative to ' + alt.name })] : []),
     ...(lanes.length ? [h('span', { class: 'piece-used', text: lanes.join(', ') })] : [])));
 }
 
@@ -806,12 +808,22 @@ function renderInspector() {
   const settings = Object.entries(manifest.settings);
   const previewed = previewedSettings(manifest);
   const status = lanes.length ? pieceStatus(plugin) : null;
+  const alt = manifests.get(manifest.alternativeTo);
+  const both = alt ? lanes.filter((lane) => state.lanes[lane].includes(alt.plugin)) : [];
   inspector.replaceChildren(
     h('button', { type: 'button', class: 'back', 'data-key': 'inspector-back', onClick: closeInspector },
       h('span', { class: 'wide-only', text: 'Situation' }), h('span', { class: 'narrow-only', text: 'Close' })),
     h('h2', { id: 'inspector-heading', 'data-key': 'inspector-heading', tabindex: '-1', text: manifest.name }),
     h('p', { class: 'meta mono', text: plugin }),
     h('p', { text: manifest.description }),
+    ...(alt ? [h('p', { class: 'meta' },
+      h('button', {
+        type: 'button',
+        class: 'link-button',
+        'data-key': 'inspector-alt',
+        onClick: () => { selected = alt.plugin; opener = 'inspector-alt'; update(['inspector-heading']); },
+      }, 'Alternative to ' + alt.name))] : []),
+    ...both.map((lane) => h('p', { class: 'meta', text: 'Both are in ' + lane + '; usually you want one of them.' })),
     ...(status ? [h('p', { class: 'meta piece-now' }, h('span', { text: 'Now ' }),
       ...statusLine('now:' + plugin, '', status, () => ['inspector-heading']))] : []),
     h('section', { class: 'group' },
@@ -845,7 +857,7 @@ function renderInspector() {
 
 const SITUATION = [
   { title: 'Last command', flags: ['exit', 'duration'] },
-  { title: 'Where you are', flags: ['git', 'dir'] },
+  { title: 'Where you are', flags: ['git', 'stash', 'dir'] },
   { title: 'Session', flags: ['root', 'ssh', 'nested', 'jobs', 'keymap', 'battery'] },
   { title: 'Project files', flags: ['projects'] },
   { title: 'Active environments', flags: ['envs'] },

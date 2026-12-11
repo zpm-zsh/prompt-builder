@@ -45,6 +45,13 @@
     "default": "clean",
     "label": "Git"
   },
+  "stash": {
+    "type": "bool",
+    "default": false,
+    "label": "Git stash",
+    "on": "git stash is not empty",
+    "off": "git stash is empty"
+  },
   "dir": {
     "type": "enum",
     "values": [
@@ -101,7 +108,8 @@
       "java",
       "bun",
       "deno",
-      "terraform"
+      "terraform",
+      "dotnet"
     ],
     "default": [
       "node"
@@ -116,7 +124,8 @@
       "nix",
       "aws",
       "kube",
-      "docker"
+      "docker",
+      "direnv"
     ],
     "default": [],
     "label": "Active environments"

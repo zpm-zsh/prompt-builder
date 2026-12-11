@@ -101,6 +101,11 @@ test('style names come from zpm-zsh/colors', () => {
   assert.equal(mutate((m) => { m.variants[0].sample[0].style = ['bg_light_cyan', 'double_underline', 'reverse']; }).ok, true);
 });
 
+test('alternativeTo must name a pr- plugin', () => {
+  assert.equal(mutate((m) => { m.alternativeTo = 'zpm-zsh/pr-git-alt'; }).ok, true);
+  assert.equal(mutate((m) => { m.alternativeTo = 'other/git'; }).ok, false);
+});
+
 test('width rule target cannot have when', () => {
   const r = mutate((m) => { m.variants.find((v) => v.id === 'short').when = { git: 'dirty' }; });
   assert.equal(r.ok, false);

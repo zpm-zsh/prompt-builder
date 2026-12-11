@@ -481,3 +481,5 @@ input[aria-invalid="true"] { border-color: #C93C37; }
   text-decoration: underline; text-underline-offset: 2px;
 }
 .piece-now { margin-top: 4px; }
+.piece-alt { font-size: .75rem; color: var(--muted); }
+.link-button { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }

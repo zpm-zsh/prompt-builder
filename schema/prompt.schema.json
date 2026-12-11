@@ -50,6 +50,10 @@
         "right"
       ]
     },
+    "alternativeTo": {
+      "type": "string",
+      "pattern": "^zpm-zsh/pr-[a-z0-9-]+$"
+    },
     "async": {
       "type": "boolean"
     },
