@@ -427,4 +427,20 @@ body.resizing { cursor: ew-resize; user-select: none; }
 @keyframes locate-pulse { 50% { outline-color: transparent; background: transparent; } }
 @media (prefers-reduced-motion: reduce) { .part.locate-pulse { animation: none; } }
 
-.width-notes { margin: 8px 0 0; font-size: .8125rem; color: var(--muted); max-width: 80ch; }
+
+.window-bar .zoom { margin-left: auto; display: flex; gap: 4px; }
+.window-bar .zoom button {
+  font: inherit; font-size: .75rem; line-height: 1; padding: 3px 7px; border-radius: 4px;
+  color: #AEB8C2; background: #353C45; border: 1px solid #434B55; cursor: pointer;
+}
+.window-bar .zoom button:hover:not(:disabled) { color: #fff; }
+.window-bar .zoom button:disabled { opacity: .4; cursor: default; }
+.piece-status { margin-top: 10px; font-size: .8125rem; color: var(--muted); max-width: 90ch; }
+.piece-status p { margin: 0 0 4px; }
+.piece-status ul { margin: 0; padding-left: 1.2em; display: grid; gap: 2px; }
+.piece-status strong { color: var(--ink); font-weight: 600; }
+.link-button {
+  font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer;
+  text-decoration: underline; text-underline-offset: 2px;
+}
+.piece-now { margin-top: 4px; }

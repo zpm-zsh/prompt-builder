@@ -309,35 +309,72 @@ function renderPieces() {
   ].filter(Boolean));
 }
 
-// Pieces the current width hides or shortens; the window title alone does not explain a missing segment.
-function widthNotes() {
-  const used = [...new Set(LANES.flatMap((lane) => state.lanes[lane]))];
-  const notes = [];
-  for (const plugin of used) {
-    const manifest = manifests.get(plugin);
-    for (const rule of manifest.width ?? []) {
-      const need = state.settings[plugin]?.[rule.below] ?? manifest.settings[rule.below].default;
-      if (need > width) {
-        notes.push(manifest.name + ' is ' + (rule.variant === 'hidden' ? 'hidden' : 'shortened')
-          + ' (needs ' + need + ', ' + rule.below + ')');
-        break;
-      }
-    }
-  }
-  return notes;
+// Why a piece in the prompt shows nothing (or less) on the live line, and a one-click way to change that.
+function describeCondition(name, value) {
+  const spec = flagRegistry[name];
+  if (spec.type === 'bool') return (value ? '' : 'not ') + spec.label.toLowerCase();
+  if (spec.type === 'set') return spec.label + ' include ' + value;
+  return spec.label + ': ' + valueLabel(value).toLowerCase();
 }
 
-function renderWidthNotes() {
-  let el = document.getElementById('width-notes');
+function applyConditions(when) {
+  for (const [name, value] of Object.entries(when)) {
+    state.flags[name] = flagRegistry[name].type === 'set'
+      ? [...new Set([...state.flags[name], value])]
+      : value;
+  }
+  update();
+  syncFlagPanels();
+}
+
+function pieceStatus(plugin) {
+  const manifest = manifests.get(plugin);
+  for (const rule of manifest.width ?? []) {
+    const need = state.settings[plugin]?.[rule.below] ?? manifest.settings[rule.below].default;
+    if (need > width) {
+      return {
+        reason: (rule.variant === 'hidden' ? 'hidden' : 'shortened') + ' below ' + need + ' columns (' + rule.below + ')',
+        fixLabel: need <= MAX_COLS ? 'Widen to ' + need : null,
+        fix: () => setWidth(need),
+      };
+    }
+  }
+  const variant = effectiveVariant(manifest, state.settings[plugin], width, state.flags);
+  if (variant?.sample.length) return null;
+  const widthTargets = new Set((manifest.width ?? []).map((rule) => rule.variant));
+  const shown = manifest.variants.find((v) => !widthTargets.has(v.id) && v.sample.length && v.when);
+  if (!shown) return { reason: 'shows nothing in this situation', fixLabel: null };
+  const conditions = Object.entries(shown.when);
+  return {
+    reason: 'shown only when ' + conditions.map(([n, v]) => describeCondition(n, v)).join(' and '),
+    fixLabel: 'Turn on',
+    fix: () => applyConditions(shown.when),
+  };
+}
+
+function statusLine(plugin, status, withName) {
+  return [
+    ...(withName ? [h('strong', { text: manifests.get(plugin).name }), h('span', { text: ' ' })] : []),
+    h('span', { text: status.reason }),
+    ...(status.fixLabel ? [h('span', { text: ' ' }), h('button', {
+      type: 'button', class: 'link-button', text: status.fixLabel, onClick: status.fix,
+    })] : []),
+  ];
+}
+
+function renderPieceStatus() {
+  let el = document.getElementById('piece-status');
   if (!el) {
-    el = h('p', { id: 'width-notes', class: 'width-notes', role: 'status' });
+    el = h('div', { id: 'piece-status', class: 'piece-status', role: 'status' });
     $('window').after(el);
   }
-  const notes = widthNotes();
-  el.hidden = !notes.length;
-  el.textContent = notes.length
-    ? 'At ' + width + ' columns: ' + notes.join('; ') + '. Drag the right edge of the window to widen it.'
-    : '';
+  const used = [...new Set(LANES.flatMap((lane) => state.lanes[lane]))];
+  const rows = used.map((plugin) => [plugin, pieceStatus(plugin)]).filter(([, s]) => s);
+  el.hidden = !rows.length;
+  el.replaceChildren(...(rows.length ? [
+    h('p', { text: 'Not fully shown on the last line:' }),
+    h('ul', {}, ...rows.map(([plugin, s]) => h('li', {}, ...statusLine(plugin, s, true)))),
+  ] : []));
 }
 
 function renderTerminal() {
@@ -345,7 +382,7 @@ function renderTerminal() {
   terminal.style.setProperty('--cols', width);
   terminal.replaceChildren(...SESSION.map(makeRow));
   applyLocate();
-  renderWidthNotes();
+  renderPieceStatus();
   $('window-title').textContent = 'zsh — ' + width + ' columns';
   $('resize').setAttribute('aria-valuenow', width);
   $('resize').setAttribute('aria-valuetext', width + ' columns');
@@ -375,6 +412,20 @@ function setWidth(cols) {
   const next = Math.min(MAX_COLS, Math.max(MIN_COLS, Math.round(cols)));
   if (next === width) return;
   width = next;
+  update();
+}
+
+const FONT_SIZES = [0.6875, 0.75, 0.8125, 0.875, 0.9375, 1, 1.125];
+let fontIndex = 3;
+// Like a terminal zoom: the window keeps its size in pixels, so smaller text means more columns.
+function setFont(index) {
+  if (index < 0 || index >= FONT_SIZES.length) return;
+  const pixels = width * charWidth();
+  fontIndex = index;
+  $('terminal').style.fontSize = FONT_SIZES[index] + 'rem';
+  $('font-smaller').disabled = index === 0;
+  $('font-larger').disabled = index === FONT_SIZES.length - 1;
+  setWidth(pixels / charWidth());
   update();
 }
 
@@ -490,6 +541,10 @@ function renderInspector() {
     h('h2', { id: 'inspector-heading', text: manifest.name }),
     h('p', { class: 'meta mono', text: plugin }),
     h('p', { text: manifest.description }),
+    ...(() => {
+      const status = usedIn(plugin).length ? pieceStatus(plugin) : null;
+      return status ? [h('p', { class: 'meta piece-now' }, h('span', { text: 'Now ' }), ...statusLine(plugin, status, false))] : [];
+    })(),
     h('section', { class: 'group' },
       h('h3', { text: 'Used in' }),
       lanes.length
@@ -622,6 +677,8 @@ async function main() {
   build();
   renderSituation();
   setupResize();
+  $('font-smaller').addEventListener('click', () => setFont(fontIndex - 1));
+  $('font-larger').addEventListener('click', () => setFont(fontIndex + 1));
 
   let copyTimer;
   $('copy').addEventListener('click', async (event) => {
