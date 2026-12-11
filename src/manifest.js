@@ -1,6 +1,9 @@
 import Ajv2020 from 'ajv/dist/2020.js';
 import schema from '../schema/prompt.schema.json' with { type: 'json' };
 import flags from '../schema/flags.json' with { type: 'json' };
+import styleNames from '../schema/styles.json' with { type: 'json' };
+
+const STYLES = new Set(styleNames);
 
 const validateSchema = new Ajv2020({ allErrors: true }).compile(schema);
 
@@ -18,6 +21,12 @@ function semanticErrors(m) {
   const settings = new Set(Object.keys(m.settings));
   if (m.side && m.target !== 'segment') {
     errors.push(`side "${m.side}" is only allowed when target is "segment"`);
+  }
+
+  for (const [name, spec] of Object.entries(m.settings)) {
+    if (typeof spec.default !== spec.type) {
+      errors.push(`setting "${name}": default must be a ${spec.type}`);
+    }
   }
 
   const seen = new Set();
@@ -39,6 +48,9 @@ function semanticErrors(m) {
 
   for (const v of m.variants) {
     for (const span of v.sample) {
+      for (const style of span.style ?? []) {
+        if (!STYLES.has(style)) errors.push(`variant "${v.id}": style "${style}" is not a zpm-zsh/colors name`);
+      }
       for (const [, name] of span.text.matchAll(PLACEHOLDER)) {
         if (!settings.has(name)) {
           errors.push(`variant "${v.id}": sample uses {${name}}, which is not a setting`);
@@ -50,9 +62,13 @@ function semanticErrors(m) {
   for (const rule of m.width ?? []) {
     if (!settings.has(rule.below)) {
       errors.push(`width rule: "${rule.below}" is not a setting`);
+    } else if (m.settings[rule.below].type !== 'number') {
+      errors.push(`width rule: "${rule.below}" is not a number setting`);
     }
     if (!seen.has(rule.variant)) {
       errors.push(`width rule: variant "${rule.variant}" does not exist`);
+    } else if (m.variants.find((v) => v.id === rule.variant).when) {
+      errors.push(`width rule: variant "${rule.variant}" is chosen by width, so it cannot have "when"`);
     }
   }
   return errors;

@@ -74,3 +74,35 @@ test('when with bad value fails', () => {
   assert.match(r.errors.join('\n'), /git.*weird/);
   assert.equal(withWhen({ root: 'yes' }).ok, false);
 });
+
+const mutate = (change) => {
+  const m = load('valid');
+  change(m);
+  return validateManifest(m);
+};
+
+test('number setting needs a number default', () => {
+  const r = mutate((m) => { m.settings.PR_GIT_MIN_WIDTH.default = '60'; });
+  assert.equal(r.ok, false);
+  assert.match(r.errors.join('\n'), /PR_GIT_MIN_WIDTH.*number/);
+  assert.equal(mutate((m) => { m.settings.PR_GIT_STATUS_CHANGED.default = 1; }).ok, false);
+});
+
+test('width rule must name a number setting', () => {
+  const r = mutate((m) => { m.width[0].below = 'PR_GIT_STATUS_CHANGED'; });
+  assert.equal(r.ok, false);
+  assert.match(r.errors.join('\n'), /PR_GIT_STATUS_CHANGED.*number/);
+});
+
+test('style names come from zpm-zsh/colors', () => {
+  const r = mutate((m) => { m.variants[0].sample[0].style = ['yelow']; });
+  assert.equal(r.ok, false);
+  assert.match(r.errors.join('\n'), /yelow/);
+  assert.equal(mutate((m) => { m.variants[0].sample[0].style = ['bg_light_cyan', 'double_underline', 'reverse']; }).ok, true);
+});
+
+test('width rule target cannot have when', () => {
+  const r = mutate((m) => { m.variants.find((v) => v.id === 'short').when = { git: 'dirty' }; });
+  assert.equal(r.ok, false);
+  assert.match(r.errors.join('\n'), /short.*when/);
+});
