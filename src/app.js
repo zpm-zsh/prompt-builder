@@ -197,17 +197,39 @@ function usedIn(plugin) {
   return LANES.filter((lane) => state.lanes[lane].includes(plugin));
 }
 
-const ANYWHERE = { title: 'Anywhere', pick: (m) => m.target === 'segment' && !m.side };
+const ANYWHERE = { title: 'Anywhere', lanes: ['PROMPT', 'RPROMPT', 'PROMPT2', 'RPROMPT2'], pick: (m) => m.target === 'segment' && !m.side };
 const SIDES = [
-  { title: 'Left side', pick: (m) => m.side === 'left' },
-  { title: 'Right side', pick: (m) => m.side === 'right' },
+  { title: 'Left side', lanes: ['PROMPT', 'PROMPT2'], pick: (m) => m.side === 'left' },
+  { title: 'Right side', lanes: ['RPROMPT', 'RPROMPT2'], pick: (m) => m.side === 'right' },
 ];
 const SPECIAL = [
   ['PROMPT2', 'Continuation lines'],
   ['SPROMPT', 'Spelling correction'],
   ['PROMPT_EOL_MARK', 'Missing newline mark'],
   ['ZCALCPROMPT', 'zcalc'],
-].map(([target, title]) => ({ title: title + ' (' + target + ')', pick: (m) => m.target === target }));
+].map(([target, title]) => ({ title: title + ' (' + target + ')', lanes: [target], pick: (m) => m.target === target }));
+
+// Lanes outlined in the terminal while a palette group heading is hovered, focused or clicked.
+let locatedLanes = [];
+function applyLocate(pulse = false) {
+  for (const part of $('terminal').querySelectorAll('.part')) {
+    const on = locatedLanes.includes(part.dataset.lane);
+    part.classList.toggle('locate', on);
+    if (pulse && on) {
+      part.classList.remove('locate-pulse');
+      void part.offsetWidth;
+      part.classList.add('locate-pulse');
+    }
+  }
+}
+function locate(lanes, pulse = false) {
+  locatedLanes = lanes;
+  applyLocate(pulse);
+  if (pulse) {
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    $('terminal').scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
+  }
+}
 
 function pieceRow(manifest) {
   const { plugin } = manifest;
@@ -237,7 +259,18 @@ function pieceGroup(area, extraClass = '') {
   const rows = [...manifests.values()].filter(area.pick).map(pieceRow);
   if (!rows.length) return null;
   return h('section', { class: ('piece-group ' + extraClass).trim() },
-    h('h3', { text: area.title }),
+    h('h3', {},
+      h('button', {
+        type: 'button',
+        class: 'group-locate',
+        title: 'Show where these pieces go in the terminal',
+        text: area.title,
+        onMouseenter: () => locate(area.lanes),
+        onMouseleave: () => locate([]),
+        onFocus: () => locate(area.lanes),
+        onBlur: () => locate([]),
+        onClick: () => locate(area.lanes, true),
+      })),
     h('ul', { class: 'piece-list' }, ...rows));
 }
 
@@ -254,6 +287,7 @@ function renderTerminal() {
   const terminal = $('terminal');
   terminal.style.setProperty('--cols', width);
   terminal.replaceChildren(...SESSION.map(makeRow));
+  applyLocate();
   $('window-title').textContent = 'zsh — ' + width + ' columns';
   $('resize').setAttribute('aria-valuenow', width);
   $('resize').setAttribute('aria-valuetext', width + ' columns');

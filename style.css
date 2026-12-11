@@ -405,3 +405,18 @@ body.resizing { cursor: ew-resize; user-select: none; }
 .c-inverse, .c-reverse { filter: invert(1); }
 .c-hidden, .c-conceal { visibility: hidden; }
 @keyframes blink { to { visibility: hidden; } }
+
+/* Palette group headings point at their lanes in the terminal. */
+.group-locate {
+  font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer;
+  border-bottom: 1px dashed transparent;
+}
+.group-locate:hover { border-bottom-color: currentColor; }
+.part.locate {
+  outline: 2px solid var(--accent); outline-offset: 0; border-radius: 3px;
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.part.locate:empty { min-width: 2ch; min-height: 1.2em; }
+.part.locate-pulse { animation: locate-pulse .45s ease-in-out 4; }
+@keyframes locate-pulse { 50% { outline-color: transparent; background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .part.locate-pulse { animation: none; } }
