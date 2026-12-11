@@ -58,22 +58,30 @@ function laneLength(lane, overrides) {
     sum + spansFor(plugin, overrides).reduce((n, span) => n + [...span.text].length, 0), 0);
 }
 
-function makeChip(plugin, overrides) {
-  const spans = spansFor(plugin, overrides);
-  const chip = h('span', {
-    class: spans.length ? 'chip' : 'chip empty',
+// Empty renders show the plugin name only where a placeholder is useful: editable lines and the palette.
+function makeChip(plugin, overrides, { placeholder = false, compact = false } = {}) {
+  const manifest = manifests.get(plugin);
+  const spans = compact && manifest.target !== 'segment' ? [] : spansFor(plugin, overrides);
+  const rendered = spans.map((span) => h('span', { class: span.classes.join(' '), text: span.text }));
+  if (spans.length) {
+    return h('span', {
+      class: 'chip',
+      'data-plugin': plugin,
+      title: manifest.name,
+      onClick: () => togglePanel(plugin),
+    }, ...(compact ? [h('span', { class: 'chip-text' }, ...rendered)] : rendered));
+  }
+  return h('span', {
+    class: placeholder || compact ? 'chip empty' : 'chip',
     'data-plugin': plugin,
-    title: manifests.get(plugin).name,
+    title: manifest.name,
     onClick: () => togglePanel(plugin),
-  }, ...(spans.length
-    ? spans.map((span) => h('span', { class: span.classes.join(' '), text: span.text }))
-    : [h('span', { text: manifests.get(plugin).name })]));
-  return chip;
+  }, ...(placeholder || compact ? [h('span', { text: manifest.name })] : []));
 }
 
 function makePart(lane, overrides, editable) {
   const part = h('span', { class: editable ? 'part editable' : 'part', 'data-lane': lane },
-    ...state.lanes[lane].map((plugin) => makeChip(plugin, overrides)));
+    ...state.lanes[lane].map((plugin) => makeChip(plugin, overrides, { placeholder: editable })));
   return part;
 }
 
@@ -149,7 +157,7 @@ function renderPieces() {
   const order = [...manifests.values()].sort((a, b) =>
     (a.target !== 'segment') - (b.target !== 'segment'));
   $('pieces').replaceChildren(...order.map((manifest) => {
-    const chip = makeChip(manifest.plugin);
+    const chip = makeChip(manifest.plugin, undefined, { compact: true });
     const lanes = usedIn(manifest.plugin);
     chip.classList.add('piece');
     if (lanes.length) {

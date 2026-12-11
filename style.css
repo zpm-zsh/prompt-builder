@@ -21,7 +21,7 @@ body {
   font: 15px/1.45 system-ui, sans-serif;
 }
 
-main { max-width: 72rem; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+main { max-width: none; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
 h1 { margin: 0; font-size: 1.6rem; }
 h2 { margin: 0 0 .5rem; font-size: 1rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
 .lead { margin: .25rem 0 0; color: var(--muted); }
@@ -34,9 +34,8 @@ h2 { margin: 0 0 .5rem; font-size: 1rem; color: var(--muted); font-weight: 600; 
 .mono, pre, .terminal, .chip, .pieces .chip { font-family: ui-monospace, "JetBrains Mono", "Fira Code", monospace, "Symbols Nerd Font Mono"; }
 
 .workspace { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
-@media (min-width: 64rem) { .workspace { grid-template-columns: 15rem minmax(0, 1fr); } }
 .terminal-wrap { display: grid; gap: .5rem; min-width: 0; }
-.terminal-scroll { overflow-x: auto; max-width: 100%; }
+.terminal-scroll { overflow-x: scroll; padding-bottom: .25rem; max-width: 100%; }
 .terminal {
   box-sizing: content-box;
   width: calc(var(--cols) * 1ch);
@@ -84,7 +83,8 @@ h2 { margin: 0 0 .5rem; font-size: 1rem; color: var(--muted); font-weight: 600; 
 .pieces-box { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: .6rem .75rem; min-width: 0; }
 .pieces-box .hint { margin: .5rem 0 0; font-size: .8rem; }
 .pieces { display: flex; flex-wrap: wrap; gap: .35rem; align-content: flex-start; }
-.pieces .chip { position: relative; background: var(--term-bg); border: 1px solid var(--border); padding: .1rem .4rem; opacity: 1; font-style: normal; font-size: .85rem; }
+.chip-text { display: inline-block; max-width: 16ch; overflow: hidden; text-overflow: ellipsis; white-space: pre; vertical-align: bottom; }
+.pieces .chip { position: relative; max-width: 100%; overflow: visible; background: var(--term-bg); border: 1px solid var(--border); padding: .1rem .4rem; opacity: 1; font-style: normal; font-size: .85rem; }
 .pieces .chip.empty { opacity: .6; color: var(--muted); }
 .pieces .chip.used::after { content: ""; position: absolute; top: -3px; right: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
 .removers { display: flex; flex-wrap: wrap; gap: .35rem; }
