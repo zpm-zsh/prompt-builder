@@ -9,13 +9,18 @@ const invalid = readFileSync(new URL('./fixtures/invalid-extra-key.json', import
 const GITHUB_LIST = 'https://api.github.com/orgs/zpm-zsh/repos?per_page=100';
 const raw = (repo) => `https://raw.githubusercontent.com/zpm-zsh/${repo}/HEAD/prompt.json`;
 
+const noHeaders = { get: () => null };
+
+// A route is a body, or { body, link } to send a Link header.
 function fakeFetch(routes) {
   const calls = [];
   const impl = async (url) => {
     calls.push(url);
-    if (!(url in routes)) return { ok: false, status: 404, json: async () => ({}), text: async () => '' };
-    const body = routes[url];
-    return { ok: true, status: 200, json: async () => JSON.parse(body), text: async () => body };
+    if (!(url in routes)) return { ok: false, status: 404, headers: noHeaders, json: async () => ({}), text: async () => '' };
+    const route = routes[url];
+    const body = typeof route === 'string' ? route : route.body;
+    const headers = { get: (name) => (name.toLowerCase() === 'link' && typeof route === 'object' ? route.link : null) };
+    return { ok: true, status: 200, headers, json: async () => JSON.parse(body), text: async () => body };
   };
   impl.calls = calls;
   return impl;
@@ -64,4 +69,44 @@ test('discover local source with no manifests', async () => {
   const { manifests, skipped } = await discover(fetchImpl, 'local');
   assert.equal(manifests.size, 0);
   assert.deepEqual(skipped, []);
+});
+
+const as = (plugin, extra = {}) => JSON.stringify({ ...JSON.parse(valid), plugin, ...extra });
+
+test('discover follows GitHub pagination', async () => {
+  const page2 = 'https://api.github.com/organizations/1/repos?per_page=100&page=2';
+  const fetchImpl = fakeFetch({
+    [GITHUB_LIST]: { body: JSON.stringify([{ name: 'pr-git' }]), link: `<${page2}>; rel="next", <${page2}>; rel="last"` },
+    [page2]: { body: JSON.stringify([{ name: 'pr-cwd' }]), link: `<${GITHUB_LIST}>; rel="prev", <${GITHUB_LIST}>; rel="first"` },
+    [raw('pr-git')]: valid,
+    [raw('pr-cwd')]: as('zpm-zsh/pr-cwd', { variable: 'pr_cwd' }),
+  });
+  const { manifests, skipped } = await discover(fetchImpl, 'github');
+  assert.deepEqual([...manifests.keys()].sort(), ['zpm-zsh/pr-cwd', 'zpm-zsh/pr-git']);
+  assert.deepEqual(skipped, []);
+});
+
+test('discover skips a manifest that names another plugin', async () => {
+  const fetchImpl = fakeFetch({
+    '/local-manifests/index.json': JSON.stringify(['pr-git', 'pr-copy']),
+    '/local-manifests/pr-git.json': valid,
+    '/local-manifests/pr-copy.json': valid,
+  });
+  const { manifests, skipped } = await discover(fetchImpl, 'local');
+  assert.deepEqual([...manifests.keys()], ['zpm-zsh/pr-git']);
+  assert.equal(skipped.length, 1);
+  assert.equal(skipped[0].repo, 'pr-copy');
+  assert.match(skipped[0].reason, /zpm-zsh\/pr-git.*zpm-zsh\/pr-copy/);
+});
+
+test('discover skips a duplicate variable', async () => {
+  const fetchImpl = fakeFetch({
+    '/local-manifests/index.json': JSON.stringify(['pr-git', 'pr-git2']),
+    '/local-manifests/pr-git.json': valid,
+    '/local-manifests/pr-git2.json': as('zpm-zsh/pr-git2'),
+  });
+  const { manifests, skipped } = await discover(fetchImpl, 'local');
+  assert.deepEqual([...manifests.keys()], ['zpm-zsh/pr-git']);
+  assert.deepEqual(skipped.map((s) => s.repo), ['pr-git2']);
+  assert.match(skipped[0].reason, /pr_git/);
 });

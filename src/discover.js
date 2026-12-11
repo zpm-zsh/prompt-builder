@@ -20,14 +20,26 @@ async function loadManifest(fetchImpl, url) {
   return ok ? { manifest } : { reason: errors.join('; ') };
 }
 
+function nextPage(response) {
+  const link = response.headers.get('link') ?? '';
+  return link.split(',').map((part) => part.match(/<([^>]+)>\s*;\s*rel="next"/)).find(Boolean)?.[1] ?? null;
+}
+
 async function listRepos(fetchImpl, source) {
-  const url = source === 'local'
-    ? '/local-manifests/index.json'
-    : `https://api.github.com/orgs/${ORG}/repos?per_page=100`;
-  const response = await fetchImpl(url);
-  if (!response.ok) throw new Error(`cannot list plugins: HTTP ${response.status} for ${url}`);
-  const list = await response.json();
-  return source === 'local' ? list : list.map((repo) => repo.name).filter((name) => /^pr-/.test(name));
+  if (source === 'local') {
+    const response = await fetchImpl('/local-manifests/index.json');
+    if (!response.ok) throw new Error(`cannot list plugins: HTTP ${response.status} for /local-manifests/index.json`);
+    return response.json();
+  }
+  const names = [];
+  let url = `https://api.github.com/orgs/${ORG}/repos?per_page=100`;
+  while (url) {
+    const response = await fetchImpl(url);
+    if (!response.ok) throw new Error(`cannot list plugins: HTTP ${response.status} for ${url}`);
+    names.push(...(await response.json()).map((repo) => repo.name));
+    url = nextPage(response);
+  }
+  return names.filter((name) => /^pr-/.test(name));
 }
 
 export async function discover(fetchImpl = fetch, source = 'github') {
@@ -39,11 +51,21 @@ export async function discover(fetchImpl = fetch, source = 'github') {
   const results = await Promise.all(repos.map((repo) => loadManifest(fetchImpl, manifestUrl(repo))));
 
   const manifests = new Map();
+  const variables = new Map();
   const skipped = [];
   repos.forEach((repo, i) => {
     const { manifest, reason } = results[i];
-    if (manifest) manifests.set(manifest.plugin, manifest);
-    else skipped.push({ repo, reason });
+    if (!manifest) return skipped.push({ repo, reason });
+    const expected = `${ORG}/${repo}`;
+    if (manifest.plugin !== expected) {
+      return skipped.push({ repo, reason: `plugin is "${manifest.plugin}", expected "${expected}"` });
+    }
+    if (manifests.has(manifest.plugin)) return skipped.push({ repo, reason: `duplicate plugin "${manifest.plugin}"` });
+    if (variables.has(manifest.variable)) {
+      return skipped.push({ repo, reason: `variable "${manifest.variable}" is already used by ${variables.get(manifest.variable)}` });
+    }
+    manifests.set(manifest.plugin, manifest);
+    variables.set(manifest.variable, manifest.plugin);
   });
   return { manifests, skipped };
 }
