@@ -809,7 +809,11 @@ function renderInspector() {
   const previewed = previewedSettings(manifest);
   const status = lanes.length ? pieceStatus(plugin) : null;
   const alt = manifests.get(manifest.alternativeTo);
-  const both = alt ? lanes.filter((lane) => state.lanes[lane].includes(alt.plugin)) : [];
+  const alternatives = [...manifests.values()].filter((m) => m.alternativeTo === plugin);
+  const related = [...(alt ? [alt] : []), ...alternatives];
+  const both = lanes.flatMap((lane) => related
+    .filter((other) => state.lanes[lane].includes(other.plugin))
+    .map((other) => ({ lane, other })));
   inspector.replaceChildren(
     h('button', { type: 'button', class: 'back', 'data-key': 'inspector-back', onClick: closeInspector },
       h('span', { class: 'wide-only', text: 'Situation' }), h('span', { class: 'narrow-only', text: 'Close' })),
@@ -823,7 +827,17 @@ function renderInspector() {
         'data-key': 'inspector-alt',
         onClick: () => { selected = alt.plugin; opener = 'inspector-alt'; update(['inspector-heading']); },
       }, 'Alternative to ' + alt.name))] : []),
-    ...both.map((lane) => h('p', { class: 'meta', text: 'Both are in ' + lane + '; usually you want one of them.' })),
+    ...alternatives.map((other) => h('p', { class: 'meta' },
+      h('button', {
+        type: 'button',
+        class: 'link-button',
+        'data-key': 'inspector-alt:' + other.plugin,
+        onClick: () => { selected = other.plugin; opener = 'inspector-alt:' + other.plugin; update(['inspector-heading']); },
+      }, 'Alternative: ' + other.name))),
+    ...both.map(({ lane, other }) => h('p', {
+      class: 'meta',
+      text: plugin + ' and ' + other.plugin + ' are both in ' + lane + '; usually you want one of them.',
+    })),
     ...(status ? [h('p', { class: 'meta piece-now' }, h('span', { text: 'Now ' }),
       ...statusLine('now:' + plugin, '', status, () => ['inspector-heading']))] : []),
     h('section', { class: 'group' },
