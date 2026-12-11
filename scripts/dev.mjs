@@ -45,7 +45,13 @@ const server = createServer(async (req, res) => {
       const file = join(pluginsDir, PREFIX + local[1], 'prompt.json');
       return send(res, 200, types['.json'], await readFile(file));
     }
-    const relative = normalize(decodeURIComponent(pathname === '/' ? '/index.html' : pathname));
+    let decoded;
+    try {
+      decoded = decodeURIComponent(pathname === '/' ? '/index.html' : pathname);
+    } catch {
+      return send(res, 400, 'text/plain', 'bad request');
+    }
+    const relative = normalize(decoded);
     const file = join(root, relative);
     if (!file.startsWith(root + '/')) return send(res, 403, 'text/plain', 'forbidden');
     return send(res, 200, types[extname(file)] ?? 'application/octet-stream', await readFile(file));
