@@ -209,12 +209,15 @@ const SPECIAL = [
   ['ZCALCPROMPT', 'zcalc'],
 ].map(([target, title]) => ({ title: title + ' (' + target + ')', lanes: [target], pick: (m) => m.target === target }));
 
-// Lanes outlined in the terminal while a palette group heading is hovered, focused or clicked.
+// Lanes outlined in the terminal while a palette group heading is hovered or focused;
+// a clicked heading pulses its lanes and leaves them faintly marked until it is clicked again or Escape.
 let locatedLanes = [];
+let pinnedLanes = [];
 function applyLocate(pulse = false) {
   for (const part of $('terminal').querySelectorAll('.part')) {
     const on = locatedLanes.includes(part.dataset.lane);
     part.classList.toggle('locate', on);
+    part.classList.toggle('locate-faint', !on && pinnedLanes.includes(part.dataset.lane));
     if (pulse && on) {
       part.classList.remove('locate-pulse');
       void part.offsetWidth;
@@ -222,6 +225,18 @@ function applyLocate(pulse = false) {
     }
   }
 }
+function pin(lanes) {
+  const same = lanes.length === pinnedLanes.length && lanes.every((lane) => pinnedLanes.includes(lane));
+  pinnedLanes = same ? [] : lanes;
+  if (pinnedLanes.length) locate(lanes, true);
+  else applyLocate();
+}
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && pinnedLanes.length) {
+    pinnedLanes = [];
+    applyLocate();
+  }
+});
 function locate(lanes, pulse = false) {
   locatedLanes = lanes;
   applyLocate(pulse);
@@ -269,7 +284,7 @@ function pieceGroup(area, extraClass = '') {
         onMouseleave: () => locate([]),
         onFocus: () => locate(area.lanes),
         onBlur: () => locate([]),
-        onClick: () => locate(area.lanes, true),
+        onClick: () => pin(area.lanes),
       })),
     h('ul', { class: 'piece-list' }, ...rows));
 }

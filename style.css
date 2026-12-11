@@ -416,7 +416,11 @@ body.resizing { cursor: ew-resize; user-select: none; }
   outline: 2px solid var(--accent); outline-offset: 0; border-radius: 3px;
   background: color-mix(in srgb, var(--accent) 22%, transparent);
 }
-.part.locate:empty { min-width: 2ch; min-height: 1.2em; }
+.part.locate:empty, .part.locate-faint:empty { min-width: 2ch; min-height: 1.2em; }
+.part.locate-faint {
+  outline: 1px dashed color-mix(in srgb, var(--accent) 70%, transparent); border-radius: 3px;
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+}
 .part.locate-pulse { animation: locate-pulse .45s ease-in-out 4; }
 @keyframes locate-pulse { 50% { outline-color: transparent; background: transparent; } }
 @media (prefers-reduced-motion: reduce) { .part.locate-pulse { animation: none; } }
