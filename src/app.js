@@ -167,8 +167,14 @@ const AREAS = [
   { title: 'Anywhere', pick: (m) => m.target === 'segment' && !m.side },
   { title: 'Left only', pick: (m) => m.side === 'left' },
   { title: 'Right only', pick: (m) => m.side === 'right' },
-  { title: 'Special prompts', pick: (m) => m.target !== 'segment', lane: true },
 ];
+
+const SPECIAL = [
+  ['PROMPT2', 'continuation (for>, quote>)'],
+  ['SPROMPT', 'spelling correction'],
+  ['PROMPT_EOL_MARK', 'output without trailing newline'],
+  ['ZCALCPROMPT', 'zcalc'],
+].map(([target, description]) => ({ title: `${target}: ${description}`, pick: (m) => m.target === target }));
 
 function pieceChips(area) {
   return [...manifests.values()].filter(area.pick).map((manifest) => {
@@ -179,7 +185,6 @@ function pieceChips(area) {
       chip.classList.add('used');
       chip.title = `${manifest.name} (in ${lanes.join(', ')})`;
     }
-    if (area.lane) chip.append(h('small', { class: 'lane-tag', text: manifest.target }));
     return chip;
   });
 }
@@ -189,12 +194,15 @@ function pieceArea(area, chips) {
 }
 
 function renderPieces() {
-  const [anywhere, left, right, special] = AREAS.map((area) => [area, pieceChips(area)]);
+  const [anywhere, left, right] = AREAS.map((area) => [area, pieceChips(area)]);
+  const special = SPECIAL.map((area) => [area, pieceChips(area)]).filter(([, chips]) => chips.length);
   const sides = [left, right].filter(([, chips]) => chips.length).map(([area, chips]) => pieceArea(area, chips));
   $('pieces').replaceChildren(
     ...(anywhere[1].length ? [pieceArea(anywhere[0], anywhere[1])] : []),
     ...(sides.length ? [h('div', { class: 'side-areas' }, ...sides)] : []),
-    ...(special[1].length ? [pieceArea(special[0], special[1])] : []),
+    ...(special.length
+      ? [h('div', { class: 'side-areas special-areas' }, ...special.map(([area, chips]) => pieceArea(area, chips)))]
+      : []),
   );
 }
 

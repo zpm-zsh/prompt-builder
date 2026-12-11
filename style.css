@@ -85,14 +85,15 @@ h2 { margin: 0 0 .5rem; font-size: 1rem; color: var(--muted); font-weight: 600; 
 .side-areas { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin: .6rem 0; border: 1px solid var(--border); border-radius: 6px; }
 .side-areas .area { padding: .4rem .6rem; min-width: 0; }
 .side-areas .area + .area { border-left: 1px solid var(--border); }
-.side-areas .area-title { margin-top: 0; }
+.side-areas .special-areas { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.special-areas .area { border-left: 0; }
+.area-title { margin-top: 0; }
 @media (max-width: 36rem) {
   .side-areas { grid-template-columns: 1fr; }
   .side-areas .area + .area { border-left: 0; border-top: 1px solid var(--border); }
 }
 .area-title { margin: .6rem 0 .3rem; font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
 .area-title:first-child { margin-top: 0; }
-.lane-tag { margin-left: .5ch; color: var(--muted); font-size: .7em; }
 .pieces { display: flex; flex-wrap: wrap; gap: .35rem; align-content: flex-start; }
 .chip-text { display: inline-block; max-width: 16ch; overflow: hidden; text-overflow: ellipsis; white-space: pre; vertical-align: bottom; }
 .pieces .chip { position: relative; max-width: 100%; overflow: visible; background: var(--term-bg); border: 1px solid var(--border); padding: .1rem .4rem; opacity: 1; font-style: normal; font-size: .85rem; }
