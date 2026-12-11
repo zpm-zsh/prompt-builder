@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  defaultFlags, describeCondition, effectiveVariant, previewedSettings, renderSpans, rightPromptFits, rightPromptNeeds, zshDefault,
+  conditionFixLabel, defaultFlags, describeCondition, effectiveVariant, laneColumns, parseNumberSetting, previewedSettings, renderSpans,
+  rightPromptFits, rightPromptNeeds, SLOT_COLS, zshDefault,
 } from '../src/render.js';
 
 const git = JSON.parse(readFileSync(new URL('./fixtures/valid.json', import.meta.url), 'utf8'));
@@ -114,5 +115,29 @@ test('conditions read as sentences', () => {
   assert.equal(describeCondition('jobs', true), 'background jobs are on');
   assert.equal(describeCondition('ssh', false), 'not over SSH');
   assert.equal(describeCondition('projects', 'php'), 'Project files include php');
-  assert.equal(describeCondition('exit', 'error'), 'Exit status: error');
+  assert.equal(describeCondition('exit', 'error'), 'Exit status = error');
+  assert.equal(describeCondition('duration', 'seconds'), 'Last command took = seconds');
+});
+
+test('fix button names what it does', () => {
+  assert.equal(conditionFixLabel({ root: true }), 'Turn on');
+  assert.equal(conditionFixLabel({ projects: 'php' }), 'Turn on');
+  assert.equal(conditionFixLabel({ ssh: false }), 'Turn off');
+  assert.equal(conditionFixLabel({ duration: 'seconds' }), 'Set it');
+  assert.equal(conditionFixLabel({ root: true, git: 'dirty' }), 'Set it');
+});
+
+test('lane columns count what is drawn', () => {
+  assert.equal(laneColumns(2, { trailing: true }), 3);
+  assert.equal(laneColumns(0, { slot: true, trailing: true }), SLOT_COLS + 1);
+  assert.equal(laneColumns(0, { slot: true }), SLOT_COLS);
+  assert.equal(laneColumns(0), 0);
+  assert.equal(laneColumns(5, { slot: true }), 5);
+});
+
+test('number settings are whole numbers from 0 to 1000', () => {
+  assert.equal(parseNumberSetting('0'), 0);
+  assert.equal(parseNumberSetting('150'), 150);
+  assert.equal(parseNumberSetting('1000'), 1000);
+  for (const raw of ['', '-5', '1.5', '1e3', '1e999', '1001', ' 5', 'abc']) assert.equal(parseNumberSetting(raw), null, raw);
 });

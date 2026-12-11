@@ -75,5 +75,29 @@ export function describeCondition(name, value) {
   const spec = flagRegistry[name];
   if (spec.type === 'bool') return value ? spec.on : spec.off;
   if (spec.type === 'set') return spec.label + ' include ' + value;
-  return spec.label + ': ' + value;
+  return spec.label + ' = ' + value;
+}
+
+// The button that switches the situation to these conditions.
+export function conditionFixLabel(when) {
+  const kinds = Object.entries(when).map(([name, value]) =>
+    (flagRegistry[name].type === 'enum' ? 'set' : value === false ? 'off' : 'on'));
+  if (kinds.every((kind) => kind === 'on')) return 'Turn on';
+  if (kinds.every((kind) => kind === 'off')) return 'Turn off';
+  return 'Set it';
+}
+
+// An editable line shows a labelled slot this many columns wide for a lane that draws nothing.
+export const SLOT_COLS = 12;
+
+// Columns a lane takes on its line as drawn: its text (or the slot), then the space the snippet adds after it.
+export function laneColumns(text, { slot = false, trailing = false } = {}) {
+  return (text === 0 && slot ? SLOT_COLS : text) + (trailing ? 1 : 0);
+}
+
+// Number settings are column counts and thresholds: whole numbers from 0 to 1000. Anything else is null.
+export function parseNumberSetting(raw) {
+  if (!/^\d+$/.test(raw)) return null;
+  const value = Number(raw);
+  return value <= 1000 ? value : null;
 }
