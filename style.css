@@ -169,3 +169,11 @@ button { background: var(--accent); color: #0b1220; border: 0; border-radius: 4p
 .c-inverse, .c-reverse { filter: invert(1); }
 .c-hidden, .c-conceal { visibility: hidden; }
 @keyframes blink { to { visibility: hidden; } }
+
+.situation { margin: .5rem 0; font-size: .8rem; color: var(--muted); }
+.situation summary { cursor: pointer; }
+.flags { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-top: .4rem; }
+.flag { display: flex; align-items: center; gap: .4rem; }
+.flag .chips { display: flex; flex-wrap: wrap; gap: .25rem; }
+.toggle { font: inherit; font-size: .75rem; padding: .05rem .45rem; border-radius: 1rem; border: 1px solid var(--muted); background: none; color: inherit; cursor: pointer; }
+.toggle.on { background: var(--muted); color: #000; }

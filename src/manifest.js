@@ -1,5 +1,6 @@
 import Ajv2020 from 'ajv/dist/2020.js';
 import schema from '../schema/prompt.schema.json' with { type: 'json' };
+import flags from '../schema/flags.json' with { type: 'json' };
 
 const validateSchema = new Ajv2020({ allErrors: true }).compile(schema);
 
@@ -20,6 +21,17 @@ function semanticErrors(m) {
   for (const v of m.variants) {
     if (seen.has(v.id)) errors.push(`duplicate variant id "${v.id}"`);
     seen.add(v.id);
+  }
+
+  for (const v of m.variants) {
+    for (const [key, value] of Object.entries(v.when ?? {})) {
+      const flag = flags[key];
+      if (!flag) {
+        errors.push(`variant "${v.id}": when uses "${key}", which is not a flag`);
+      } else if (flag.type === 'bool' ? typeof value !== 'boolean' : !flag.values.includes(value)) {
+        errors.push(`variant "${v.id}": when "${key}" cannot be ${JSON.stringify(value)}`);
+      }
+    }
   }
 
   for (const v of m.variants) {

@@ -40,3 +40,26 @@ test('extra top-level key fails', () => {
   assert.equal(r.ok, false);
   assert.match(r.errors.join('\n'), /extra/);
 });
+
+const withWhen = (when) => {
+  const m = load('valid');
+  m.variants[0].when = when;
+  return validateManifest(m);
+};
+
+test('valid when passes', () => {
+  assert.deepEqual(withWhen({ git: 'dirty', jobs: true, projects: 'node' }).errors, []);
+});
+
+test('when with unknown flag fails', () => {
+  const r = withWhen({ nope: 'x' });
+  assert.equal(r.ok, false);
+  assert.match(r.errors.join('\n'), /nope/);
+});
+
+test('when with bad value fails', () => {
+  const r = withWhen({ git: 'weird' });
+  assert.equal(r.ok, false);
+  assert.match(r.errors.join('\n'), /git.*weird/);
+  assert.equal(withWhen({ root: 'yes' }).ok, false);
+});

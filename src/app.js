@@ -1,9 +1,8 @@
 import Sortable from 'sortablejs';
 import { discover } from './discover.js';
-import { effectiveVariant, renderSpans } from './render.js';
+import flagRegistry from '../schema/flags.json' with { type: 'json' };
+import { defaultFlags, effectiveVariant, renderSpans } from './render.js';
 import { LANES, canPlace, defaultLanes, generateSnippet } from './snippet.js';
-
-const fullName = (short) => `zpm-zsh/pr-${short}`;
 
 const $ = (id) => document.getElementById(id);
 
@@ -19,7 +18,7 @@ function h(tag, props = {}, ...children) {
   return el;
 }
 
-const state = { lanes: Object.fromEntries(LANES.map((lane) => [lane, []])), variants: {}, settings: {} };
+const state = { lanes: Object.fromEntries(LANES.map((lane) => [lane, []])), settings: {}, flags: defaultFlags() };
 let manifests = new Map();
 let width = 120;
 let sortables = [];
@@ -27,15 +26,15 @@ let sortables = [];
 const FIRST_PROMPT = { left: 'PROMPT', right: 'RPROMPT' };
 const CONTINUATION = { left: 'PROMPT2', right: 'RPROMPT2' };
 
-// A short fake session; each prompt line may force a variant of a segment to show how it looks in that situation.
+// A short fake session; each prompt line may override global flags to show that situation.
 const SESSION = [
   { ...FIRST_PROMPT, command: 'ls' },
   { output: 'README.md  package.json  src' },
-  { ...FIRST_PROMPT, command: 'git status --short', overrides: { [fullName('git')]: 'dirty' } },
+  { ...FIRST_PROMPT, command: 'git status --short', overrides: { git: 'dirty' } },
   { output: ' M src/app.js' },
   { ...FIRST_PROMPT, command: 'sleep 7' },
-  { ...FIRST_PROMPT, command: 'false', overrides: { [fullName('exec-time')]: 'seconds' } },
-  { ...FIRST_PROMPT, command: 'printf done', overrides: { [fullName('return')]: 'error' } },
+  { ...FIRST_PROMPT, command: 'false', overrides: { duration: 'seconds' } },
+  { ...FIRST_PROMPT, command: 'printf done', overrides: { exit: 'error' } },
   { output: 'done', eolMark: true },
   { ...FIRST_PROMPT, command: 'for f in *; do' },
   { ...CONTINUATION, command: 'echo $f', editable: true },
@@ -50,11 +49,7 @@ const SESSION = [
 
 function spansFor(plugin, overrides) {
   const manifest = manifests.get(plugin);
-  const override = overrides?.[plugin];
-  const picked = manifest.variants.some((v) => v.id === override)
-    ? override
-    : (state.variants[plugin] ?? manifest.variants[0].id);
-  const variant = effectiveVariant(manifest, picked, state.settings[plugin], width);
+  const variant = effectiveVariant(manifest, state.settings[plugin], width, { ...state.flags, ...overrides });
   return renderSpans(manifest, variant, state.settings[plugin]);
 }
 
@@ -232,20 +227,6 @@ function renderPanel() {
   const plugin = selected;
   const manifest = manifests.get(plugin);
   const commands = manifest.requires?.commands ?? [];
-  const variantPicker = manifest.target === 'segment'
-    ? [h('label', {}, h('span', { text: 'Preview variant' }),
-      h('select', {
-        onChange: (event) => {
-          state.variants[plugin] = event.target.value;
-          update();
-        },
-      }, ...manifest.variants.map((v) => h('option', {
-        value: v.id,
-        title: v.description,
-        text: v.id,
-        ...((state.variants[plugin] ?? manifest.variants[0].id) === v.id ? { selected: '' } : {}),
-      }))))]
-    : [];
   const removers = usedIn(plugin).map((lane) => h('button', {
     type: 'button',
     class: 'remove',
@@ -259,7 +240,6 @@ function renderPanel() {
   $('panel').replaceChildren(
     h('div', { class: 'card-head' }, h('strong', { text: manifest.name }), h('code', { text: plugin })),
     h('p', { text: manifest.description }),
-    ...variantPicker,
     ...Object.entries(manifest.settings).map(([name, spec]) => settingInput(plugin, name, spec)),
     ...(commands.length
       ? [h('div', { class: 'requires' }, 'Requires: ', ...commands.flatMap((c, i) => [i ? ', ' : '', h('code', { text: c })]))]
@@ -276,6 +256,35 @@ function togglePanel(plugin) {
   markSelected();
 }
 
+function flagControl(name, spec) {
+  const set = (value) => {
+    state.flags[name] = value;
+    update();
+  };
+  const label = (control) => h('label', { class: 'flag' }, h('span', { text: spec.label }), control);
+  if (spec.type === 'bool') {
+    return label(h('input', { type: 'checkbox', ...(state.flags[name] ? { checked: '' } : {}),
+      onChange: (event) => set(event.target.checked) }));
+  }
+  if (spec.type === 'enum') {
+    return label(h('select', { onChange: (event) => set(event.target.value) },
+      ...spec.values.map((v) => h('option', { value: v, text: v, ...(state.flags[name] === v ? { selected: '' } : {}) }))));
+  }
+  return h('div', { class: 'flag' }, h('span', { text: spec.label }),
+    h('span', { class: 'chips' }, ...spec.values.map((v) => h('button', {
+      type: 'button',
+      class: state.flags[name].includes(v) ? 'toggle on' : 'toggle',
+      text: v,
+      onClick: () => set(state.flags[name].includes(v)
+        ? state.flags[name].filter((x) => x !== v)
+        : [...state.flags[name], v]),
+    }))));
+}
+
+function renderSituation() {
+  $('situation-flags').replaceChildren(...Object.entries(flagRegistry).map(([n, s]) => flagControl(n, s)));
+}
+
 function build() {
   for (const [lane, plugins] of Object.entries(defaultLanes())) {
     state.lanes[lane] = plugins.filter((p) => manifests.has(p) && canPlace(manifests.get(p), lane));
@@ -290,6 +299,7 @@ async function main() {
     $('skipped').textContent = 'Skipped: ' + found.skipped.map((s) => `${s.repo} (${s.reason})`).join('; ');
   }
   build();
+  renderSituation();
 
   $('width').addEventListener('input', (event) => {
     width = Number(event.target.value);

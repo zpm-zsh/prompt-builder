@@ -1,0 +1,116 @@
+{
+  "root": {
+    "type": "bool",
+    "default": false,
+    "label": "Running as root"
+  },
+  "ssh": {
+    "type": "bool",
+    "default": false,
+    "label": "Over SSH"
+  },
+  "exit": {
+    "type": "enum",
+    "values": [
+      "ok",
+      "error"
+    ],
+    "default": "ok",
+    "label": "Last command"
+  },
+  "duration": {
+    "type": "enum",
+    "values": [
+      "short",
+      "seconds",
+      "minutes"
+    ],
+    "default": "short",
+    "label": "Last command took"
+  },
+  "git": {
+    "type": "enum",
+    "values": [
+      "none",
+      "clean",
+      "dirty",
+      "untracked",
+      "ahead-behind",
+      "conflict"
+    ],
+    "default": "clean",
+    "label": "Git"
+  },
+  "dir": {
+    "type": "enum",
+    "values": [
+      "home",
+      "regular",
+      "bookmark",
+      "read-only"
+    ],
+    "default": "regular",
+    "label": "Directory"
+  },
+  "jobs": {
+    "type": "bool",
+    "default": false,
+    "label": "Background jobs"
+  },
+  "keymap": {
+    "type": "enum",
+    "values": [
+      "insert",
+      "normal"
+    ],
+    "default": "insert",
+    "label": "Vi mode"
+  },
+  "nested": {
+    "type": "bool",
+    "default": false,
+    "label": "Nested shell"
+  },
+  "battery": {
+    "type": "enum",
+    "values": [
+      "full",
+      "discharging",
+      "low",
+      "charging"
+    ],
+    "default": "full",
+    "label": "Battery"
+  },
+  "projects": {
+    "type": "set",
+    "values": [
+      "node",
+      "php",
+      "rust",
+      "go",
+      "ruby",
+      "java",
+      "bun",
+      "deno",
+      "terraform"
+    ],
+    "default": [
+      "node"
+    ],
+    "label": "Project files"
+  },
+  "envs": {
+    "type": "set",
+    "values": [
+      "venv",
+      "conda",
+      "nix",
+      "aws",
+      "kube",
+      "docker"
+    ],
+    "default": [],
+    "label": "Active environments"
+  }
+}
