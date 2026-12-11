@@ -96,8 +96,9 @@ function makeChip(plugin, overrides) {
   }, ...spanNodes(spansFor(plugin, overrides)));
 }
 
+// Every prompt in the session accepts drops for its lane; "editable" ones also show an empty slot.
 function makePart(lane, overrides, editable) {
-  return h('span', { class: editable ? 'part editable' : 'part', 'data-lane': lane },
+  return h('span', { class: editable ? 'part droppable editable' : 'part droppable', 'data-lane': lane },
     ...state.lanes[lane].map((plugin) => makeChip(plugin, overrides)));
 }
 
@@ -155,7 +156,7 @@ function laneGroup() {
 function setupSortables() {
   for (const sortable of sortables) sortable.destroy();
   sortables = [];
-  for (const part of $('terminal').querySelectorAll('.part.editable')) {
+  for (const part of $('terminal').querySelectorAll('.part.droppable')) {
     sortables.push(new Sortable(part, {
       group: laneGroup(),
       animation: animation(),
@@ -180,7 +181,15 @@ function setupSortables() {
       sort: false,
       animation: animation(),
       onMove: markDropTarget,
-      onEnd: endDrag,
+      // While a piece is dragged, outline every prompt that would accept it.
+      onStart: (event) => {
+        const plugin = event.item.dataset.plugin;
+        locate(LANES.filter((lane) => canPlace(manifests.get(plugin), lane) && !state.lanes[lane].includes(plugin)));
+      },
+      onEnd: (event) => {
+        locate([]);
+        endDrag(event);
+      },
     }));
   }
 }
