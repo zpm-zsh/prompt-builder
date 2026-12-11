@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { generateSnippet, canPlace, defaultLanes, LANES } from '../src/snippet.js';
+import { generateSnippet, canPlace, defaultLanes, LANES, PROMPT_LANES } from '../src/snippet.js';
 
 const COMMON = ['zpm-zsh/colors', 'zpm-zsh/helpers'];
 
@@ -116,13 +116,21 @@ test('empty lanes other than PROMPT and RPROMPT are omitted', () => {
 });
 
 test('canPlace', () => {
-  for (const lane of LANES) assert.equal(canPlace(manifests.get(z('git')), lane), true);
+  for (const lane of PROMPT_LANES) assert.equal(canPlace(manifests.get(z('git')), lane), true);
+  for (const lane of ['SPROMPT', 'PROMPT_EOL_MARK', 'ZCALCPROMPT']) {
+    assert.equal(canPlace(manifests.get(z('git')), lane), false, lane);
+  }
+  assert.equal(canPlace(manifests.get(z('eol')), 'ZCALCPROMPT'), false);
+  assert.equal(canPlace(manifests.get(z('eol')), 'PROMPT_EOL_MARK'), true);
+  assert.equal(canPlace(manifests.get(z('correct')), 'SPROMPT'), true);
+  assert.equal(canPlace(manifests.get(z('correct')), 'PROMPT2'), false);
   assert.equal(canPlace(manifests.get(z('2')), 'RPROMPT'), false);
   assert.equal(canPlace(manifests.get(z('2')), 'PROMPT2'), true);
   assert.equal(canPlace(manifests.get(z('zcalc')), 'PROMPT2'), false);
   const left = { ...manifests.get(z('git')), side: 'left' };
   assert.equal(canPlace(left, 'RPROMPT'), false);
   assert.equal(canPlace(left, 'PROMPT2'), true);
+  assert.equal(canPlace(left, 'SPROMPT'), false);
   const right = { ...manifests.get(z('git')), side: 'right' };
   assert.equal(canPlace(right, 'PROMPT'), false);
   assert.equal(canPlace(right, 'RPROMPT2'), true);

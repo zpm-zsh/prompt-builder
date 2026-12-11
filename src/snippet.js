@@ -1,9 +1,12 @@
 export const LANES = ['PROMPT', 'RPROMPT', 'PROMPT2', 'RPROMPT2', 'SPROMPT', 'PROMPT_EOL_MARK', 'ZCALCPROMPT'];
 
+// Lanes a segment can go into; the special prompts accept only pieces made for them.
+export const PROMPT_LANES = ['PROMPT', 'RPROMPT', 'PROMPT2', 'RPROMPT2'];
+
 // Snippet order: keeps the default layout's output identical to the pre-lane generator.
 const SNIPPET_ORDER = ['PROMPT', 'RPROMPT', 'PROMPT2', 'RPROMPT2', 'SPROMPT', 'ZCALCPROMPT', 'PROMPT_EOL_MARK'];
 
-const TRAILING_SPACE = new Set(['PROMPT', 'ZCALCPROMPT']);
+export const TRAILING_SPACE = new Set(['PROMPT', 'ZCALCPROMPT']);
 
 const quote = (value) =>
   typeof value === 'number' ? String(value) : `'${value.replaceAll("'", "'\\''")}'`;
@@ -16,7 +19,7 @@ const SIDE_LANES = { left: ['PROMPT', 'PROMPT2'], right: ['RPROMPT', 'RPROMPT2']
 
 export function canPlace(manifest, lane) {
   if (manifest.target !== 'segment') return manifest.target === lane;
-  return manifest.side ? SIDE_LANES[manifest.side].includes(lane) : LANES.includes(lane);
+  return manifest.side ? SIDE_LANES[manifest.side].includes(lane) : PROMPT_LANES.includes(lane);
 }
 
 export function defaultLanes() {
