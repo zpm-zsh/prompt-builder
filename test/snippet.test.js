@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { generateSnippet } from '../src/snippet.js';
+import { generateSnippet, canPlace, defaultLanes, LANES } from '../src/snippet.js';
 
 const COMMON = ['zpm-zsh/colors', 'zpm-zsh/helpers'];
 
@@ -42,13 +42,8 @@ const defs = [
 const manifests = new Map(defs.map((m) => [m.plugin, m]));
 const z = (short) => `zpm-zsh/pr-${short}`;
 
-const defaultState = () => ({
-  left: ['is-root', 'user'].map(z),
-  right: ['return', 'exec-time', 'node', 'python', 'php', 'rust', 'git', 'cwd'].map(z),
-  extras: ['2', 'correct', 'zcalc', 'eol'].map(z),
-  variants: {},
-  settings: {},
-});
+const defaultState = () => ({ lanes: defaultLanes(), variants: {}, settings: {} });
+const emptyLanes = () => Object.fromEntries(LANES.map((lane) => [lane, []]));
 
 test('default layout snippet', () => {
   assert.equal(generateSnippet(defaultState(), manifests), [
@@ -86,7 +81,7 @@ test('numbers are written bare', () => {
 });
 
 test('left segment never async', () => {
-  const state = { left: [z('git')], right: [], extras: [], variants: {}, settings: {} };
+  const state = { lanes: { ...emptyLanes(), PROMPT: [z('git')] }, variants: {}, settings: {} };
   const snippet = generateSnippet(state, manifests);
   assert.match(snippet, /^zpm load zpm-zsh\/pr-git$/m);
   assert.doesNotMatch(snippet, /,async/);
@@ -96,4 +91,33 @@ test('unchanged setting omitted', () => {
   const state = defaultState();
   state.settings[z('git')] = { PR_GIT_STATUS_CHANGED: '±' };
   assert.ok(generateSnippet(state, manifests).startsWith('zpm load zpm-zsh/colors'));
+});
+
+test('segment in RPROMPT2 emits an RPROMPT2 line', () => {
+  const state = defaultState();
+  state.lanes.RPROMPT2 = [z('cwd')];
+  assert.match(generateSnippet(state, manifests), /^RPROMPT2='\$\{pr_cwd\}'$/m);
+});
+
+test('plugin in two lanes is loaded once', () => {
+  const state = defaultState();
+  state.lanes.PROMPT2 = [z('2'), z('git')];
+  const snippet = generateSnippet(state, manifests);
+  assert.equal(snippet.match(/pr-git/g).length, 1);
+  assert.match(snippet, /^PROMPT2='\$\{pr_2\}\$\{pr_git\}'$/m);
+  assert.match(snippet, /\$\{pr_git\}\$\{pr_cwd\}'$/m);
+});
+
+test('empty lanes other than PROMPT and RPROMPT are omitted', () => {
+  const state = { lanes: emptyLanes(), variants: {}, settings: {} };
+  assert.equal(generateSnippet(state, manifests), "setopt prompt_subst\nPROMPT=''\nRPROMPT=''");
+  state.lanes.PROMPT2 = [];
+  assert.doesNotMatch(generateSnippet(state, manifests), /PROMPT2/);
+});
+
+test('canPlace', () => {
+  for (const lane of LANES) assert.equal(canPlace(manifests.get(z('git')), lane), true);
+  assert.equal(canPlace(manifests.get(z('2')), 'RPROMPT'), false);
+  assert.equal(canPlace(manifests.get(z('2')), 'PROMPT2'), true);
+  assert.equal(canPlace(manifests.get(z('zcalc')), 'PROMPT2'), false);
 });

@@ -1,14 +1,44 @@
+export const LANES = ['PROMPT', 'RPROMPT', 'PROMPT2', 'RPROMPT2', 'SPROMPT', 'PROMPT_EOL_MARK', 'ZCALCPROMPT'];
+
+// Snippet order: keeps the default layout's output identical to the pre-lane generator.
+const SNIPPET_ORDER = ['PROMPT', 'RPROMPT', 'PROMPT2', 'RPROMPT2', 'SPROMPT', 'ZCALCPROMPT', 'PROMPT_EOL_MARK'];
+
+const TRAILING_SPACE = new Set(['PROMPT', 'ZCALCPROMPT']);
+
 const quote = (value) =>
   typeof value === 'number' ? String(value) : `'${value.replaceAll("'", "'\\''")}'`;
 
 const zpmLoad = (items) => `zpm load ${items.join(' ')}`;
 
+const fullName = (short) => `zpm-zsh/pr-${short}`;
+
+export function canPlace(manifest, lane) {
+  return manifest.target === 'segment' ? LANES.includes(lane) : manifest.target === lane;
+}
+
+export function defaultLanes() {
+  const lanes = {
+    PROMPT: ['is-root', 'user'],
+    RPROMPT: ['return', 'exec-time', 'node', 'python', 'php', 'rust', 'git', 'cwd'],
+    PROMPT2: ['2'],
+    RPROMPT2: [],
+    SPROMPT: ['correct'],
+    PROMPT_EOL_MARK: ['eol'],
+    ZCALCPROMPT: ['zcalc'],
+  };
+  return Object.fromEntries(LANES.map((lane) => [lane, lanes[lane].map(fullName)]));
+}
+
 export function generateSnippet(state, manifests) {
-  const chosen = [...state.left, ...state.right, ...state.extras];
+  const lanes = (lane) => state.lanes[lane] ?? [];
+  const used = [];
+  for (const lane of SNIPPET_ORDER) {
+    for (const plugin of lanes(lane)) if (!used.includes(plugin)) used.push(plugin);
+  }
   const blocks = [];
 
   const edited = [];
-  for (const plugin of chosen) {
+  for (const plugin of used) {
     const manifest = manifests.get(plugin);
     for (const [name, value] of Object.entries(state.settings[plugin] ?? {})) {
       if (value !== manifest.settings[name].default) edited.push(`${name}=${quote(value)}`);
@@ -17,28 +47,28 @@ export function generateSnippet(state, manifests) {
   blocks.push(edited);
 
   const deps = [];
-  for (const plugin of chosen) {
+  for (const plugin of used) {
     for (const dep of manifests.get(plugin).requires?.plugins ?? []) {
-      if (!chosen.includes(dep) && !deps.includes(dep)) deps.push(dep);
+      if (!used.includes(dep) && !deps.includes(dep)) deps.push(dep);
     }
   }
   blocks.push(deps.length ? [zpmLoad(deps)] : []);
 
-  blocks.push(state.left.length ? [zpmLoad(state.left)] : []);
-  const later = [...state.right, ...state.extras].map(
+  const sync = used.filter((plugin) => lanes('PROMPT').includes(plugin));
+  blocks.push(sync.length ? [zpmLoad(sync)] : []);
+  const later = used.filter((plugin) => !sync.includes(plugin)).map(
     (plugin) => plugin + (manifests.get(plugin).async ? ',async' : ''));
   blocks.push(later.length ? [zpmLoad(later)] : []);
 
   const variable = (plugin) => `${'$'}{${manifests.get(plugin).variable}}`;
-  const lines = ['setopt prompt_subst'];
-  const left = state.left.map(variable).join('');
-  lines.push(`PROMPT='${left}${left ? ' ' : ''}'`);
-  lines.push(`RPROMPT='${state.right.map(variable).join('')}'`);
-  for (const plugin of state.extras) {
-    const { target } = manifests.get(plugin);
-    lines.push(`${target}='${variable(plugin)}${target === 'ZCALCPROMPT' ? ' ' : ''}'`);
+  const prompt = ['setopt prompt_subst'];
+  for (const lane of SNIPPET_ORDER) {
+    const plugins = lanes(lane);
+    if (!plugins.length && lane !== 'PROMPT' && lane !== 'RPROMPT') continue;
+    const value = plugins.map(variable).join('');
+    prompt.push(`${lane}='${value}${value && TRAILING_SPACE.has(lane) ? ' ' : ''}'`);
   }
-  blocks.push(lines);
+  blocks.push(prompt);
 
   return blocks.filter((b) => b.length).map((b) => b.join('\n')).join('\n\n');
 }

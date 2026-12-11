@@ -31,8 +31,10 @@ h2 { margin: 0 0 .5rem; font-size: 1rem; color: var(--muted); font-weight: 600; 
   src: url("https://cdn.jsdelivr.net/gh/ryanoasis/nerd-fonts@v3.4.0/patched-fonts/NerdFontsSymbolsOnly/SymbolsNerdFontMono-Regular.ttf") format("truetype");
 }
 
-.mono, pre, .terminal, .chip, .tray .chip { font-family: ui-monospace, "JetBrains Mono", "Fira Code", monospace, "Symbols Nerd Font Mono"; }
+.mono, pre, .terminal, .chip, .pieces .chip { font-family: ui-monospace, "JetBrains Mono", "Fira Code", monospace, "Symbols Nerd Font Mono"; }
 
+.workspace { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 64rem) { .workspace { grid-template-columns: 15rem minmax(0, 1fr); } }
 .terminal-wrap { display: grid; gap: .5rem; min-width: 0; }
 .terminal-scroll { overflow-x: auto; max-width: 100%; }
 .terminal {
@@ -41,14 +43,17 @@ h2 { margin: 0 0 .5rem; font-size: 1rem; color: var(--muted); font-weight: 600; 
   flex-shrink: 0;
   min-height: 2.2em;
   padding: .6em 0;
+  line-height: 1.5;
   background: var(--term-bg);
   color: var(--term-fg);
   border: 1px solid var(--border);
   border-radius: 6px;
-  display: flex;
   white-space: pre;
   overflow: hidden;
 }
+.row { display: flex; min-height: 1.5em; }
+.row.out { color: var(--term-fg); opacity: .65; }
+.row .cmd { flex-shrink: 0; }
 .terminal .spacer { flex: 1; }
 .terminal .cursor { background: var(--term-fg); width: 1ch; display: inline-block; height: 1.2em; }
 .width-control { display: flex; align-items: center; gap: .75rem; }
@@ -65,26 +70,29 @@ h2 { margin: 0 0 .5rem; font-size: 1rem; color: var(--muted); font-weight: 600; 
 .panel { background: var(--panel); border: 1px solid var(--accent); border-radius: 6px; padding: .6rem .75rem; display: grid; gap: .4rem; max-width: 32rem; }
 .panel[hidden] { display: none; }
 
-.part { display: flex; min-width: 2ch; min-height: 1.3em; }
+.part { display: flex; min-width: 0; }
+.part.editable { min-width: 2ch; min-height: 1.5em; }
+.part.editable:empty { min-width: 12ch; border: 1px dashed var(--border); border-radius: 3px; align-items: center; padding: 0 .5ch; }
+.part.editable:empty::before { content: attr(data-lane); color: var(--muted); font-size: .75em; }
+.part.editable.sortable-chosen, .pieces.sortable-chosen { cursor: grabbing; }
 .chip { cursor: grab; white-space: pre; border-radius: 3px; outline: 1px solid transparent; }
 .chip:hover { outline-color: var(--border); }
-.chip.selected, .extra-chip.selected { outline: 2px solid var(--accent); }
+.chip.selected { outline: 2px solid var(--accent); }
 .chip.empty { opacity: .35; font-style: italic; }
 .chip.sortable-ghost { opacity: .4; }
-.right-hidden .part-right { opacity: .35; }
-.tray-row { display: flex; align-items: center; gap: .6rem; }
-.tray-label { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; min-width: 3rem; }
-.tray { display: flex; flex-wrap: wrap; gap: .35rem; min-height: 1.8rem; flex: 1; }
-.tray .chip { background: var(--card); border: 1px solid var(--border); padding: .1rem .5rem; opacity: 1; font-style: normal; font-size: .85rem; font-family: ui-monospace, monospace; }
-.tray:empty::before { content: "drop here to disable"; color: var(--muted); font-size: .8rem; font-style: italic; }
+.row.right-hidden .part:last-child { opacity: .35; }
+.pieces-box { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: .6rem .75rem; min-width: 0; }
+.pieces-box .hint { margin: .5rem 0 0; font-size: .8rem; }
+.pieces { display: flex; flex-wrap: wrap; gap: .35rem; align-content: flex-start; }
+.pieces .chip { position: relative; background: var(--term-bg); border: 1px solid var(--border); padding: .1rem .4rem; opacity: 1; font-style: normal; font-size: .85rem; }
+.pieces .chip.empty { opacity: .6; color: var(--muted); }
+.pieces .chip.used::after { content: ""; position: absolute; top: -3px; right: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.removers { display: flex; flex-wrap: wrap; gap: .35rem; }
+.removers button { background: var(--card); color: var(--text); font-weight: 400; font-size: .8rem; }
 
 input[type="text"], input[type="number"], select {
   background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: .3rem .4rem; font: inherit;
 }
-
-.extras { display: flex; flex-wrap: wrap; gap: .35rem; }
-.extra-chip { display: inline-flex; align-items: center; gap: .3rem; background: var(--card); border: 1px solid var(--border); border-radius: 4px; padding: .1rem .5rem; font-size: .85rem; }
-.extra-chip button.name { background: none; color: var(--text); padding: 0; font-weight: 400; }
 
 .snippet-box { position: relative; }
 .snippet-box pre { margin: 0; padding: 1rem; background: var(--term-bg); border: 1px solid var(--border); border-radius: 6px; overflow-x: auto; }

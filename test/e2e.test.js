@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync,
 import { tmpdir, homedir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { generateSnippet } from '../src/snippet.js';
+import { generateSnippet, defaultLanes, LANES } from '../src/snippet.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const PLUGINS_DIR = process.env.PLUGINS_DIR ?? join(homedir(), '.local/share/zsh/plugins');
@@ -78,17 +78,11 @@ function runLayout(state) {
   }
 }
 
-const chosen = (state) => [...state.left, ...state.right, ...state.extras];
+const chosen = (state) => [...new Set(LANES.flatMap((lane) => state.lanes[lane] ?? []))];
 const loaded = (run) => run.PLUGINS.split(' ');
 
 test('default layout loads every chosen plugin and renders the prompt', { skip }, () => {
-  const state = {
-    left: ['is-root', 'user'].map(z),
-    right: ['return', 'exec-time', 'node', 'python', 'php', 'rust', 'git', 'cwd'].map(z),
-    extras: ['2', 'correct', 'zcalc', 'eol'].map(z),
-    variants: {},
-    settings: {},
-  };
+  const state = { lanes: defaultLanes(), variants: {}, settings: {} };
   const { cold, warm, caches } = runLayout(state);
   assert.equal(cold.PROMPT, ' $ ');
   assert.equal(warm.PROMPT, ' $ ');
@@ -104,9 +98,7 @@ test('default layout loads every chosen plugin and renders the prompt', { skip }
 
 test('custom layout keeps its setting on the cold and the warm start', { skip }, () => {
   const state = {
-    left: ['git', 'user'].map(z),
-    right: ['cwd'].map(z),
-    extras: [],
+    lanes: { PROMPT: ['git', 'user'].map(z), RPROMPT: ['cwd'].map(z) },
     variants: {},
     settings: { [z('user')]: { PR_USER_SYMBOL: '❯' } },
   };
