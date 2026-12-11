@@ -247,6 +247,8 @@ body.resizing { cursor: ew-resize; user-select: none; }
 }
 .part.collapsed > * { display: none; }
 .zsh-default { opacity: .5; }
+/* One column per character, like the terminal; a wider symbol glyph overflows its cell instead of pushing the line. */
+.terminal .cell { display: inline-block; width: 1ch; text-align: center; overflow: visible; white-space: pre; }
 .chip { cursor: grab; white-space: inherit; border-radius: 2px; }
 .chip.selected { outline: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 22%, transparent); }
 .chip.sortable-ghost, .piece.sortable-ghost { opacity: .4; }
@@ -295,6 +297,8 @@ body.resizing { cursor: ew-resize; user-select: none; }
 .lane-rows { display: grid; gap: 6px; }
 .lane-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .pill[aria-disabled="true"] { opacity: .45; cursor: default; }
+.lane-order { flex-basis: 100%; margin: 0; padding-left: 1.6em; font-size: .8125rem; color: var(--muted); }
+.lane-order .current { color: var(--ink); font-weight: 600; }
 .field-error { font-size: .8125rem; color: #C93C37; }
 .field-error:empty { display: none; }
 @media (prefers-color-scheme: dark) { .field-error { color: #FF7B72; } }
@@ -358,11 +362,13 @@ input[aria-invalid="true"] { border-color: #C93C37; }
   .side-column > section { max-width: 36rem; }
   .snippet { order: 4; padding: 16px; border-top: 1px solid var(--rule); max-width: none; }
   .messages { order: 5; padding: 0 16px 16px; }
-  /* The piece panel opens as a drawer over the page, so it is visible wherever the piece was clicked. */
+  /* The piece panel opens as a bottom sheet; the page gets room below so the terminal can scroll above it. */
+  body.inspecting { padding-bottom: var(--sheet-height, 55vh); }
   body.inspecting .side-column {
-    position: fixed; top: 0; right: 0; bottom: 0; z-index: 20; width: min(360px, 100vw);
-    overflow-y: auto; border-left: 1px solid var(--rule); box-shadow: -8px 0 28px rgba(10, 14, 20, .28);
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; max-height: 55vh;
+    overflow-y: auto; border-top: 1px solid var(--rule); box-shadow: 0 -8px 28px rgba(10, 14, 20, .28);
   }
+  body.inspecting .side-column > section { max-width: none; }
   .wide-only { display: none; }
   .narrow-only { display: inline; }
 }

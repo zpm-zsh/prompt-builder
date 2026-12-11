@@ -2,8 +2,8 @@ import Sortable from 'sortablejs';
 import { discover } from './discover.js';
 import flagRegistry from '../schema/flags.json' with { type: 'json' };
 import {
-  defaultFlags, describeCondition, effectiveVariant, previewedSettings, renderSpans, rightPromptFits, settingValue,
-  zshDefault,
+  conditionFixLabel, defaultFlags, describeCondition, effectiveVariant, laneColumns, parseNumberSetting, previewedSettings,
+  renderSpans, rightPromptFits, settingValue, zshDefault,
 } from './render.js';
 import { LANES, PROMPT_LANES, TRAILING_SPACE, canPlace, defaultLanes, generateSnippet } from './snippet.js';
 
@@ -75,17 +75,19 @@ function spansFor(plugin, overrides, cols = width) {
 
 const textLength = (spans) => spans.reduce((n, span) => n + [...span.text].length, 0);
 
-// Columns a lane takes on its line, with the space the snippet adds after it, or zsh's own default when it is unset.
-function laneWidth(lane, overrides, cols = width) {
+// Columns a lane takes on its line as drawn: its pieces or zsh's own default when it is unset,
+// the slot an editable line shows when the lane draws nothing, and the space the snippet adds after it.
+function laneWidth(lane, overrides, cols = width, editable = false) {
   const plugins = state.lanes[lane];
-  if (!plugins.length) return textLength(zshDefault(lane, flagsFor(overrides)) ?? []);
-  return plugins.reduce((sum, plugin) => sum + textLength(spansFor(plugin, overrides, cols)), 0)
-    + (TRAILING_SPACE.has(lane) ? 1 : 0);
+  const text = plugins.length
+    ? plugins.reduce((sum, plugin) => sum + textLength(spansFor(plugin, overrides, cols)), 0)
+    : textLength(zshDefault(lane, flagsFor(overrides)) ?? []);
+  return laneColumns(text, { slot: editable, trailing: plugins.length > 0 && TRAILING_SPACE.has(lane) });
 }
 
 function rightFits(row, cols = width) {
-  return rightPromptFits(laneWidth(row.left, row.overrides, cols), [...(row.command ?? '')].length,
-    laneWidth(row.right, row.overrides, cols), cols);
+  return rightPromptFits(laneWidth(row.left, row.overrides, cols, row.editable), [...(row.command ?? '')].length,
+    laneWidth(row.right, row.overrides, cols, row.editable), cols);
 }
 
 // The narrowest terminal that shows the row's right prompt, or null when even the widest one does not.
@@ -98,6 +100,27 @@ function spanNodes(spans) {
   return spans.map((span) => h('span', { class: span.classes.join(' '), text: span.text }));
 }
 
+// A terminal gives every character one column: symbols (often wider in the font) get a 1ch cell each.
+function cellNodes(text) {
+  const nodes = [];
+  let run = '';
+  for (const ch of text) {
+    if (ch.charCodeAt(0) < 0x80) {
+      run += ch;
+      continue;
+    }
+    if (run) nodes.push(run);
+    run = '';
+    nodes.push(h('span', { class: 'cell', text: ch }));
+  }
+  if (run) nodes.push(run);
+  return nodes;
+}
+
+function terminalSpanNodes(spans) {
+  return spans.map((span) => h('span', { class: span.classes.join(' ') }, ...cellNodes(span.text)));
+}
+
 function activateOnKey(event, action) {
   if (event.key === 'Enter' || event.key === ' ') {
     event.preventDefault();
@@ -106,12 +129,15 @@ function activateOnKey(event, action) {
 }
 
 // Controls that a re-render rebuilds carry data-key, so focus can go back to the same control.
+let restoringFocus = false;
 function focusFirst(keys) {
   for (const key of keys) {
     if (!key) continue;
     const el = document.querySelector('[data-key="' + CSS.escape(key) + '"]');
     if (el) {
+      restoringFocus = true;
       el.focus();
+      restoringFocus = false;
       return;
     }
   }
@@ -121,16 +147,18 @@ function focusFirst(keys) {
 function makeChip(plugin, overrides, key) {
   const manifest = manifests.get(plugin);
   const spans = spansFor(plugin, overrides);
+  const shows = spans.some((span) => span.text !== '');
   return h('span', {
     class: 'chip',
     'data-plugin': plugin,
     'data-key': key,
     title: manifest.name,
-    tabindex: spans.some((span) => span.text !== '') ? '0' : '-1',
+    tabindex: shows ? '0' : '-1',
     role: 'button',
+    ...(shows ? {} : { 'aria-hidden': 'true' }),
     onClick: () => toggleInspector(plugin, key),
     onKeydown: (event) => activateOnKey(event, () => toggleInspector(plugin, key)),
-  }, ...spanNodes(spans));
+  }, ...terminalSpanNodes(spans));
 }
 
 // Every prompt in the session accepts drops for its lane; "editable" ones also show a slot when the lane shows nothing.
@@ -142,7 +170,7 @@ function makePart(lane, overrides, editable, rowIndex, extraClass = '') {
   const classes = ['part', 'droppable', editable && 'editable', vacant && 'vacant', extraClass].filter(Boolean);
   return h('span', { class: classes.join(' '), 'data-lane': lane },
     ...chips,
-    ...(fallback ? [h('span', { class: 'zsh-default', title: 'zsh default' }, ...spanNodes(fallback))] : []));
+    ...(fallback ? [h('span', { class: 'zsh-default', title: 'zsh default' }, ...terminalSpanNodes(fallback))] : []));
 }
 
 function makeRow(row, index) {
@@ -386,11 +414,9 @@ function pieceStatus(plugin) {
   const shown = candidates.find((v) =>
     effectiveVariant(manifest, settings, Infinity, withConditions(state.flags, v.when)) === v);
   if (!shown) return { reason: 'shows nothing in this situation', fixLabel: null };
-  const conditions = Object.entries(shown.when);
-  const positive = conditions.every(([name, value]) => value === true || flagRegistry[name].type === 'set');
   return {
-    reason: 'shown only when ' + conditions.map(([n, v]) => describeCondition(n, v)).join(' and '),
-    fixLabel: positive ? 'Turn on' : 'Switch to it',
+    reason: 'shown only when ' + Object.entries(shown.when).map(([n, v]) => describeCondition(n, v)).join(' and '),
+    fixLabel: conditionFixLabel(shown.when),
     fix: () => {
       state.flags = withConditions(state.flags, shown.when);
       update();
@@ -399,7 +425,8 @@ function pieceStatus(plugin) {
 }
 
 function rightStatus() {
-  if (rightFits(LIVE_ROW)) return null;
+  // An empty right prompt is not missing anything, even when its drop slot does not fit.
+  if (rightFits(LIVE_ROW) || !laneWidth(LIVE_ROW.right, LIVE_ROW.overrides)) return null;
   const need = rightNeeds(LIVE_ROW);
   return {
     reason: 'Right prompt hidden at ' + width + ' columns' + (need ? ' (needs ' + need + ')' : ''),
@@ -561,12 +588,22 @@ function setupResize() {
     const startCols = width;
     const ch = charWidth();
     document.body.classList.add('resizing');
-    const move = (e) => setWidth(startCols + (e.clientX - startX) / ch);
+    autoFit = false;
+    windowPixels = null;
+    // While dragging only the terminal and its status follow; everything else catches up on release.
+    const move = (e) => {
+      const next = clampCols(startCols + (e.clientX - startX) / ch);
+      if (next === width) return;
+      width = next;
+      renderTerminal();
+      markSelected();
+    };
     const stop = () => {
       handle.removeEventListener('pointermove', move);
       handle.removeEventListener('pointerup', stop);
       handle.removeEventListener('pointercancel', stop);
       document.body.classList.remove('resizing');
+      update();
     };
     handle.addEventListener('pointermove', move);
     handle.addEventListener('pointerup', stop);
@@ -586,16 +623,18 @@ function setupResize() {
   });
 }
 
-const numberError = (input) => input.validity.badInput || (input.value !== '' && !Number.isFinite(Number(input.value)));
+const numberError = (input) => input.validity.badInput || (input.value !== '' && parseNumberSetting(input.value) === null);
 
 // An empty input means the default; a string setting can be set to '' with its "Use empty value" box.
 // The input element survives re-renders, so typing (and a half-typed number) is never lost.
+// A number that is not valid is not applied: the setting goes back to what it was when the field got focus.
 function settingField(plugin, name, spec, previewed) {
   const id = 'setting-' + name;
   const owner = plugin + ' ' + name;
   const stored = state.settings[plugin]?.[name];
   const empty = spec.type === 'string' && stored === '';
   const old = document.getElementById(id);
+  let committed = stored;
   const input = old?.dataset.owner === owner ? old : h('input', {
     id,
     type: spec.type === 'number' ? 'number' : 'text',
@@ -603,11 +642,16 @@ function settingField(plugin, name, spec, previewed) {
     'data-key': 'setting:' + name,
     'data-owner': owner,
     'aria-describedby': id + '-description ' + id + '-error',
+    ...(spec.type === 'number' ? { min: '0', max: '1000', step: '1', inputmode: 'numeric' } : {}),
+    // An edit starts when the user comes to the field, not when a re-render gives focus back.
+    onFocus: () => { if (!restoringFocus) committed = state.settings[plugin]?.[name]; },
     onInput: () => {
       const settings = (state.settings[plugin] ??= {});
       if (input.value === '' && !input.validity.badInput) delete settings[name];
       else if (spec.type === 'string') settings[name] = input.value;
-      else if (!numberError(input)) settings[name] = Number(input.value);
+      else if (!numberError(input)) settings[name] = parseNumberSetting(input.value);
+      else if (committed === undefined) delete settings[name];
+      else settings[name] = committed;
       update();
     },
   });
@@ -619,7 +663,7 @@ function settingField(plugin, name, spec, previewed) {
     h('label', { for: id, class: 'setting-name', text: name }),
     h('p', { id: id + '-description', class: 'meta', text: spec.description }),
     input,
-    h('p', { id: id + '-error', class: 'field-error', text: invalid ? 'Not a number. The last valid value is kept.' : '' }),
+    h('p', { id: id + '-error', class: 'field-error', text: invalid ? 'Enter a whole number from 0 to 1000. This value is not used.' : '' }),
     ...(spec.type === 'string' ? [h('label', { class: 'check-row' },
       h('input', {
         type: 'checkbox',
@@ -660,7 +704,27 @@ function toggleInspector(plugin, key) {
   if (selected === plugin) return closeInspector();
   selected = plugin;
   opener = key;
-  update([key]);
+  update(['inspector-heading']);
+  revealOpener();
+}
+
+// Below 1100px the panel is a bottom sheet: the page gets room under it, and the piece being edited
+// is scrolled above it.
+const narrow = matchMedia('(max-width: 1099px)');
+function sheetHeight() {
+  return narrow.matches && selected ? $('inspector').closest('.side-column').getBoundingClientRect().height : 0;
+}
+function syncSheet() {
+  document.body.style.setProperty('--sheet-height', sheetHeight() + 'px');
+}
+function revealOpener() {
+  syncSheet();
+  const el = opener && document.querySelector('[data-key="' + CSS.escape(opener) + '"]');
+  if (!el || !narrow.matches) return;
+  const rect = el.getBoundingClientRect();
+  const bottom = innerHeight - sheetHeight() - 8;
+  if (rect.bottom > bottom) window.scrollBy({ top: rect.bottom - bottom });
+  else if (rect.top < 0) window.scrollBy({ top: rect.top - 8 });
 }
 
 // Global flags this piece's variants react to, with the values it checks.
@@ -708,7 +772,13 @@ function laneControls(plugin, lane) {
       title: 'Remove from ' + lane,
       onClick: () => setLane(lane, plugins.filter((p) => p !== plugin), ['add:' + lane]),
     }, h('span', { class: 'mono', text: lane }), h('span', { class: 'x', 'aria-hidden': 'true', text: '×' })),
-    ...(plugins.length > 1 ? [mover(-1, '←', 'Move left'), mover(1, '→', 'Move right')] : []));
+    ...(plugins.length > 1 ? [mover(-1, '←', 'Move left'), mover(1, '→', 'Move right'),
+      // The order in the lane, also for pieces that show nothing right now.
+      h('ol', { class: 'lane-order', 'aria-label': lane + ' order' }, ...plugins.map((p) => h('li', {
+        class: p === plugin ? 'current' : '',
+        ...(p === plugin ? { 'aria-current': 'true' } : {}),
+        text: manifests.get(p).name,
+      })))] : []));
 }
 
 function renderInspector() {
@@ -877,6 +947,8 @@ async function main() {
       locate([]);
     }
   });
+  new ResizeObserver(syncSheet).observe(document.querySelector('.side-column'));
+  narrow.addEventListener('change', syncSheet);
   update();
   // Measure with the real font: Recursive loads with display=swap.
   await document.fonts.ready;
