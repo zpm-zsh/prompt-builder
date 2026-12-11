@@ -186,7 +186,7 @@ body.removing .pieces-column { outline: 2px dashed var(--accent); outline-offset
 .terminal {
   box-sizing: content-box;
   width: calc(var(--cols) * 1ch);
-  padding: 12px 2ch 16px;
+  padding: 12px 4px 16px;
   font-size: .875rem;
   line-height: 1.5;
   white-space: pre;
@@ -222,6 +222,8 @@ body.resizing { cursor: ew-resize; user-select: none; }
 .row.out { opacity: .65; }
 .row .cmd { flex-shrink: 0; }
 .terminal .spacer { flex: 1; }
+/* zsh leaves one empty column after the right prompt (ZLE_RPROMPT_INDENT=1). */
+.terminal .rprompt { margin-right: 1ch; }
 .terminal .cursor { background: var(--term-fg); width: 1ch; display: inline-block; height: 1.2em; align-self: center; }
 .row.right-hidden .part:last-child { opacity: .35; }
 

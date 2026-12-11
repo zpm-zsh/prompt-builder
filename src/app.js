@@ -114,10 +114,12 @@ function makeRow(row) {
   if (row.live) nodes.push(h('span', { class: 'cursor' }));
   let fits = true;
   if (row.right) {
-    nodes.push(h('span', { class: 'spacer' }), makePart(row.right, row.overrides, row.editable));
-    // zsh drops the right prompt when both prompts do not fit on one line.
+    const right = makePart(row.right, row.overrides, row.editable);
+    right.classList.add('rprompt');
+    nodes.push(h('span', { class: 'spacer' }), right);
+    // zsh drops the right prompt when both prompts and the gap after the right one (ZLE_RPROMPT_INDENT=1) do not fit.
     fits = laneLength(row.left, row.overrides) + [...(row.command ?? '')].length + 1
-      + laneLength(row.right, row.overrides) <= width;
+      + laneLength(row.right, row.overrides) + 1 <= width;
   }
   const el = h('div', { class: fits ? 'row' : 'row right-hidden' }, ...nodes);
   if (!fits) el.title = 'zsh hides the right prompt at this width';
