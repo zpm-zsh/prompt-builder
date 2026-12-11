@@ -309,11 +309,43 @@ function renderPieces() {
   ].filter(Boolean));
 }
 
+// Pieces the current width hides or shortens; the window title alone does not explain a missing segment.
+function widthNotes() {
+  const used = [...new Set(LANES.flatMap((lane) => state.lanes[lane]))];
+  const notes = [];
+  for (const plugin of used) {
+    const manifest = manifests.get(plugin);
+    for (const rule of manifest.width ?? []) {
+      const need = state.settings[plugin]?.[rule.below] ?? manifest.settings[rule.below].default;
+      if (need > width) {
+        notes.push(manifest.name + ' is ' + (rule.variant === 'hidden' ? 'hidden' : 'shortened')
+          + ' (needs ' + need + ', ' + rule.below + ')');
+        break;
+      }
+    }
+  }
+  return notes;
+}
+
+function renderWidthNotes() {
+  let el = document.getElementById('width-notes');
+  if (!el) {
+    el = h('p', { id: 'width-notes', class: 'width-notes', role: 'status' });
+    $('window').after(el);
+  }
+  const notes = widthNotes();
+  el.hidden = !notes.length;
+  el.textContent = notes.length
+    ? 'At ' + width + ' columns: ' + notes.join('; ') + '. Drag the right edge of the window to widen it.'
+    : '';
+}
+
 function renderTerminal() {
   const terminal = $('terminal');
   terminal.style.setProperty('--cols', width);
   terminal.replaceChildren(...SESSION.map(makeRow));
   applyLocate();
+  renderWidthNotes();
   $('window-title').textContent = 'zsh — ' + width + ' columns';
   $('resize').setAttribute('aria-valuenow', width);
   $('resize').setAttribute('aria-valuetext', width + ' columns');

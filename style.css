@@ -426,3 +426,5 @@ body.resizing { cursor: ew-resize; user-select: none; }
 .part.locate-pulse { animation: locate-pulse .45s ease-in-out 4; }
 @keyframes locate-pulse { 50% { outline-color: transparent; background: transparent; } }
 @media (prefers-reduced-motion: reduce) { .part.locate-pulse { animation: none; } }
+
+.width-notes { margin: 8px 0 0; font-size: .8125rem; color: var(--muted); max-width: 80ch; }
