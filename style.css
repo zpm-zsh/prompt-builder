@@ -82,6 +82,14 @@ h2 { margin: 0 0 .5rem; font-size: 1rem; color: var(--muted); font-weight: 600; 
 .row.right-hidden .part:last-child { opacity: .35; }
 .pieces-box { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: .6rem .75rem; min-width: 0; }
 .pieces-box .hint { margin: .5rem 0 0; font-size: .8rem; }
+.side-areas { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin: .6rem 0; border: 1px solid var(--border); border-radius: 6px; }
+.side-areas .area { padding: .4rem .6rem; min-width: 0; }
+.side-areas .area + .area { border-left: 1px solid var(--border); }
+.side-areas .area-title { margin-top: 0; }
+@media (max-width: 36rem) {
+  .side-areas { grid-template-columns: 1fr; }
+  .side-areas .area + .area { border-left: 0; border-top: 1px solid var(--border); }
+}
 .area-title { margin: .6rem 0 .3rem; font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
 .area-title:first-child { margin-top: 0; }
 .lane-tag { margin-left: .5ch; color: var(--muted); font-size: .7em; }

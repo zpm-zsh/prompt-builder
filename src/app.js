@@ -47,9 +47,16 @@ const SESSION = [
   { ...FIRST_PROMPT, command: '', editable: true, live: true },
 ];
 
+// Outside a repository no line shows git, so a git override must not contradict the global choice.
+function applicableOverrides(overrides) {
+  if (!overrides) return undefined;
+  const { git, ...rest } = overrides;
+  return git !== undefined && state.flags.git !== 'none' ? { git, ...rest } : rest;
+}
+
 function spansFor(plugin, overrides) {
   const manifest = manifests.get(plugin);
-  const variant = effectiveVariant(manifest, state.settings[plugin], width, { ...state.flags, ...overrides });
+  const variant = effectiveVariant(manifest, state.settings[plugin], width, { ...state.flags, ...applicableOverrides(overrides) });
   return renderSpans(manifest, variant, state.settings[plugin]);
 }
 
@@ -100,7 +107,8 @@ function makeRow(row) {
   if (row.right) {
     nodes.push(h('span', { class: 'spacer' }), makePart(row.right, row.overrides, row.editable));
     // zsh drops the right prompt when both prompts do not fit on one line.
-    fits = laneLength(row.left, row.overrides) + 1 + laneLength(row.right, row.overrides) <= width;
+    fits = laneLength(row.left, row.overrides) + [...(row.command ?? '')].length + 1
+      + laneLength(row.right, row.overrides) <= width;
   }
   const el = h('div', { class: fits ? 'row' : 'row right-hidden' }, ...nodes);
   if (!fits) el.title = 'zsh hides the right prompt at this width';
@@ -162,23 +170,32 @@ const AREAS = [
   { title: 'Special prompts', pick: (m) => m.target !== 'segment', lane: true },
 ];
 
+function pieceChips(area) {
+  return [...manifests.values()].filter(area.pick).map((manifest) => {
+    const chip = makeChip(manifest.plugin, undefined, { compact: true });
+    const lanes = usedIn(manifest.plugin);
+    chip.classList.add('piece');
+    if (lanes.length) {
+      chip.classList.add('used');
+      chip.title = `${manifest.name} (in ${lanes.join(', ')})`;
+    }
+    if (area.lane) chip.append(h('small', { class: 'lane-tag', text: manifest.target }));
+    return chip;
+  });
+}
+
+function pieceArea(area, chips) {
+  return h('div', { class: 'area' }, h('h3', { class: 'area-title', text: area.title }), h('div', { class: 'pieces' }, ...chips));
+}
+
 function renderPieces() {
-  $('pieces').replaceChildren(...AREAS.flatMap((area) => {
-    const items = [...manifests.values()].filter(area.pick);
-    if (!items.length) return [];
-    const chips = items.map((manifest) => {
-      const chip = makeChip(manifest.plugin, undefined, { compact: true });
-      const lanes = usedIn(manifest.plugin);
-      chip.classList.add('piece');
-      if (lanes.length) {
-        chip.classList.add('used');
-        chip.title = `${manifest.name} (in ${lanes.join(', ')})`;
-      }
-      if (area.lane) chip.append(h('small', { class: 'lane-tag', text: manifest.target }));
-      return chip;
-    });
-    return [h('h3', { class: 'area-title', text: area.title }), h('div', { class: 'pieces' }, ...chips)];
-  }));
+  const [anywhere, left, right, special] = AREAS.map((area) => [area, pieceChips(area)]);
+  const sides = [left, right].filter(([, chips]) => chips.length).map(([area, chips]) => pieceArea(area, chips));
+  $('pieces').replaceChildren(
+    ...(anywhere[1].length ? [pieceArea(anywhere[0], anywhere[1])] : []),
+    ...(sides.length ? [h('div', { class: 'side-areas' }, ...sides)] : []),
+    ...(special[1].length ? [pieceArea(special[0], special[1])] : []),
+  );
 }
 
 function renderTerminal() {
