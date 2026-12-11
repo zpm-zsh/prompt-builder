@@ -65,8 +65,8 @@ function laneLength(lane, overrides) {
     sum + spansFor(plugin, overrides).reduce((n, span) => n + [...span.text].length, 0), 0);
 }
 
-// Empty renders show the plugin name only where a placeholder is useful: editable lines and the palette.
-function makeChip(plugin, overrides, { placeholder = false, compact = false } = {}) {
+// Empty renders show the plugin name only in the palette; the terminal shows exactly what zsh would.
+function makeChip(plugin, overrides, { compact = false } = {}) {
   const manifest = manifests.get(plugin);
   const spans = compact && manifest.target !== 'segment' ? [] : spansFor(plugin, overrides);
   const rendered = spans.map((span) => h('span', { class: span.classes.join(' '), text: span.text }));
@@ -79,16 +79,16 @@ function makeChip(plugin, overrides, { placeholder = false, compact = false } = 
     }, ...(compact ? [h('span', { class: 'chip-text' }, ...rendered)] : rendered));
   }
   return h('span', {
-    class: placeholder || compact ? 'chip empty' : 'chip',
+    class: compact ? 'chip empty' : 'chip',
     'data-plugin': plugin,
     title: manifest.name,
     onClick: () => togglePanel(plugin),
-  }, ...(placeholder || compact ? [h('span', { text: manifest.name })] : []));
+  }, ...(compact ? [h('span', { text: manifest.name })] : []));
 }
 
 function makePart(lane, overrides, editable) {
   const part = h('span', { class: editable ? 'part editable' : 'part', 'data-lane': lane },
-    ...state.lanes[lane].map((plugin) => makeChip(plugin, overrides, { placeholder: editable })));
+    ...state.lanes[lane].map((plugin) => makeChip(plugin, overrides)));
   return part;
 }
 
@@ -134,6 +134,12 @@ function setupSortables() {
     sortables.push(new Sortable(part, {
       group: laneGroup(),
       animation: 150,
+      removeOnSpill: true,
+      onSpill: (event) => {
+        const lane = part.dataset.lane;
+        state.lanes[lane] = state.lanes[lane].filter((plugin) => plugin !== event.item.dataset.plugin);
+        scheduleRender();
+      },
       onSort: () => {
         state.lanes[part.dataset.lane] = [...part.children].filter((c) => c.dataset.plugin).map((c) => c.dataset.plugin);
         scheduleRender();
