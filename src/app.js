@@ -211,7 +211,9 @@ const SPECIAL = [
 
 function pieceRow(manifest) {
   const { plugin } = manifest;
-  const spans = spansFor(plugin, undefined);
+  // The palette shows what the piece looks like when it has something to show, whatever the current situation.
+  const shown = manifest.variants.find((variant) => variant.sample.length);
+  const spans = shown ? renderSpans(manifest, shown, state.settings[plugin]) : [];
   const lanes = usedIn(plugin);
   const sample = spans.length
     ? h('span', { class: 'swatch-text' }, ...spanNodes(spans))
