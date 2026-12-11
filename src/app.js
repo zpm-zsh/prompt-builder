@@ -425,9 +425,22 @@ function closeInspector() {
   markSelected();
 }
 
+// Global flags this piece's variants react to, with the values it checks.
+function flagsOf(manifest) {
+  const flags = new Map();
+  for (const variant of manifest.variants) {
+    for (const [name, value] of Object.entries(variant.when ?? {})) {
+      if (!(name in flagRegistry)) continue;
+      flags.set(name, [...new Set([...(flags.get(name) ?? []), value])]);
+    }
+  }
+  return flags;
+}
+
 function renderInspector() {
   const plugin = selected;
   const manifest = manifests.get(plugin);
+  const reacts = [...flagsOf(manifest)];
   const commands = manifest.requires?.commands ?? [];
   const lanes = usedIn(plugin);
   const settings = Object.entries(manifest.settings);
@@ -451,6 +464,15 @@ function renderInspector() {
           },
         }, h('span', { class: 'mono', text: lane }), h('span', { class: 'x', 'aria-hidden': 'true', text: '×' }))))
         : h('p', { class: 'meta', text: 'Not in the prompt yet. Drag it into the terminal.' })),
+    ...(reacts.length
+      ? [h('section', { class: 'group' }, h('h3', { text: 'Shown when' }),
+        h('p', { class: 'meta', text: 'Situation switches this piece reacts to. They change the whole preview.' }),
+        ...reacts.map(([name, values]) => flagRegistry[name].type === 'set'
+          // Set flags render as bare pills; give them the flag's name like the other controls have.
+          ? h('div', { class: 'field' }, h('span', { class: 'field-label', text: flagRegistry[name].label }),
+            flagControl(name, flagRegistry[name].label, { only: values, idPrefix: 'inspector-flag-' }))
+          : flagControl(name, flagRegistry[name].label, { idPrefix: 'inspector-flag-' })))]
+      : []),
     ...(settings.length
       ? [h('section', { class: 'group' }, h('h3', { text: 'Settings' }),
         ...settings.map(([name, spec]) => settingField(plugin, name, spec)))]
@@ -482,20 +504,22 @@ const SEGMENTED = new Set(['exit', 'duration', 'keymap']);
 const VALUE_LABELS = { ok: 'OK' };
 const valueLabel = (v) => VALUE_LABELS[v] ?? v.charAt(0).toUpperCase() + v.slice(1);
 
-function flagControl(name, label) {
+// only: for set flags, the values to offer (the inspector shows just the ones a piece reacts to).
+function flagControl(name, label, { only, idPrefix = 'flag-' } = {}) {
   const spec = flagRegistry[name];
-  const id = 'flag-' + name;
+  const id = idPrefix + name;
   const set = (value) => {
     state.flags[name] = value;
     update();
     renderSituation();
+    if (!$('inspector').hidden) renderInspector();
     document.getElementById(id)?.querySelector('[data-value="' + CSS.escape(String(value)) + '"], input, select')?.focus();
   };
   if (spec.type === 'bool') {
     return h('label', { class: 'switch-row' },
       h('span', { text: label }),
       h('input', { id, type: 'checkbox', role: 'switch', class: 'switch', ...(state.flags[name] ? { checked: '' } : {}),
-        onChange: (event) => { state.flags[name] = event.target.checked; update(); } }));
+        onChange: (event) => { state.flags[name] = event.target.checked; update(); syncFlagPanels(); } }));
   }
   if (spec.type === 'enum' && SEGMENTED.has(name)) {
     return h('div', { class: 'field' },
@@ -503,17 +527,17 @@ function flagControl(name, label) {
       h('div', { class: 'segmented', role: 'radiogroup', 'aria-labelledby': id + '-label' },
         ...spec.values.map((v) => h('label', {},
           h('input', { type: 'radio', name: id, value: v, ...(state.flags[name] === v ? { checked: '' } : {}),
-            onChange: () => { state.flags[name] = v; update(); } }),
+            onChange: () => { state.flags[name] = v; update(); syncFlagPanels(); } }),
           h('span', { text: valueLabel(v) })))));
   }
   if (spec.type === 'enum') {
     return h('div', { class: 'field' },
       h('label', { for: id, class: 'field-label', text: label }),
-      h('select', { id, onChange: (event) => { state.flags[name] = event.target.value; update(); } },
+      h('select', { id, onChange: (event) => { state.flags[name] = event.target.value; update(); syncFlagPanels(); } },
         ...spec.values.map((v) => h('option', { value: v, text: valueLabel(v), ...(state.flags[name] === v ? { selected: '' } : {}) }))));
   }
   return h('div', { class: 'pills', id, role: 'group', 'aria-label': spec.label },
-    ...spec.values.map((v) => h('button', {
+    ...spec.values.filter((v) => !only || only.includes(v)).map((v) => h('button', {
       type: 'button',
       class: 'pill toggle',
       'data-value': v,
@@ -523,6 +547,12 @@ function flagControl(name, label) {
         ? state.flags[name].filter((x) => x !== v)
         : [...state.flags[name], v]),
     })));
+}
+
+// Keep the situation panel and an open inspector showing the same flag values.
+function syncFlagPanels() {
+  renderSituation();
+  if (!$('inspector').hidden) renderInspector();
 }
 
 function renderSituation() {
