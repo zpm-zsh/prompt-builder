@@ -41,6 +41,17 @@ test('extra top-level key fails', () => {
   assert.match(r.errors.join('\n'), /extra/);
 });
 
+test('side is allowed on segments only', () => {
+  const ok = load('valid');
+  ok.side = 'left';
+  assert.deepEqual(validateManifest(ok).errors, []);
+  const bad = { ...load('valid'), side: 'left', target: 'PROMPT2' };
+  const r = validateManifest(bad);
+  assert.equal(r.ok, false);
+  assert.match(r.errors.join('\n'), /side/);
+  assert.equal(validateManifest({ ...load('valid'), side: 'middle' }).ok, false);
+});
+
 const withWhen = (when) => {
   const m = load('valid');
   m.variants[0].when = when;

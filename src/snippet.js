@@ -12,8 +12,11 @@ const zpmLoad = (items) => `zpm load ${items.join(' ')}`;
 
 const fullName = (short) => `zpm-zsh/pr-${short}`;
 
+const SIDE_LANES = { left: ['PROMPT', 'PROMPT2'], right: ['RPROMPT', 'RPROMPT2'] };
+
 export function canPlace(manifest, lane) {
-  return manifest.target === 'segment' ? LANES.includes(lane) : manifest.target === lane;
+  if (manifest.target !== 'segment') return manifest.target === lane;
+  return manifest.side ? SIDE_LANES[manifest.side].includes(lane) : LANES.includes(lane);
 }
 
 export function defaultLanes() {

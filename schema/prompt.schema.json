@@ -44,6 +44,12 @@
       "type": "string",
       "pattern": "^pr_[a-z0-9_]+$"
     },
+    "side": {
+      "enum": [
+        "left",
+        "right"
+      ]
+    },
     "async": {
       "type": "boolean"
     },

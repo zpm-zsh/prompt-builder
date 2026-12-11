@@ -120,4 +120,10 @@ test('canPlace', () => {
   assert.equal(canPlace(manifests.get(z('2')), 'RPROMPT'), false);
   assert.equal(canPlace(manifests.get(z('2')), 'PROMPT2'), true);
   assert.equal(canPlace(manifests.get(z('zcalc')), 'PROMPT2'), false);
+  const left = { ...manifests.get(z('git')), side: 'left' };
+  assert.equal(canPlace(left, 'RPROMPT'), false);
+  assert.equal(canPlace(left, 'PROMPT2'), true);
+  const right = { ...manifests.get(z('git')), side: 'right' };
+  assert.equal(canPlace(right, 'PROMPT'), false);
+  assert.equal(canPlace(right, 'RPROMPT2'), true);
 });

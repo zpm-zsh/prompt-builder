@@ -16,6 +16,9 @@ function schemaErrors(errors) {
 function semanticErrors(m) {
   const errors = [];
   const settings = new Set(Object.keys(m.settings));
+  if (m.side && m.target !== 'segment') {
+    errors.push(`side "${m.side}" is only allowed when target is "segment"`);
+  }
 
   const seen = new Set();
   for (const v of m.variants) {

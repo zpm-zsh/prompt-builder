@@ -132,11 +132,13 @@ function setupSortables() {
       },
     }));
   }
-  sortables.push(new Sortable($('pieces'), {
-    group: { name: 'pieces', pull: 'clone', put: (to, from) => from.el.dataset.lane !== undefined },
-    sort: false,
-    animation: 150,
-  }));
+  for (const area of $('pieces').querySelectorAll('.pieces')) {
+    sortables.push(new Sortable(area, {
+      group: { name: 'pieces', pull: 'clone', put: (to, from) => from.el.dataset.lane !== undefined },
+      sort: false,
+      animation: 150,
+    }));
+  }
 }
 
 let renderQueued = false;
@@ -153,18 +155,29 @@ function usedIn(plugin) {
   return LANES.filter((lane) => state.lanes[lane].includes(plugin));
 }
 
+const AREAS = [
+  { title: 'Anywhere', pick: (m) => m.target === 'segment' && !m.side },
+  { title: 'Left only', pick: (m) => m.side === 'left' },
+  { title: 'Right only', pick: (m) => m.side === 'right' },
+  { title: 'Special prompts', pick: (m) => m.target !== 'segment', lane: true },
+];
+
 function renderPieces() {
-  const order = [...manifests.values()].sort((a, b) =>
-    (a.target !== 'segment') - (b.target !== 'segment'));
-  $('pieces').replaceChildren(...order.map((manifest) => {
-    const chip = makeChip(manifest.plugin, undefined, { compact: true });
-    const lanes = usedIn(manifest.plugin);
-    chip.classList.add('piece');
-    if (lanes.length) {
-      chip.classList.add('used');
-      chip.title = `${manifest.name} (in ${lanes.join(', ')})`;
-    }
-    return chip;
+  $('pieces').replaceChildren(...AREAS.flatMap((area) => {
+    const items = [...manifests.values()].filter(area.pick);
+    if (!items.length) return [];
+    const chips = items.map((manifest) => {
+      const chip = makeChip(manifest.plugin, undefined, { compact: true });
+      const lanes = usedIn(manifest.plugin);
+      chip.classList.add('piece');
+      if (lanes.length) {
+        chip.classList.add('used');
+        chip.title = `${manifest.name} (in ${lanes.join(', ')})`;
+      }
+      if (area.lane) chip.append(h('small', { class: 'lane-tag', text: manifest.target }));
+      return chip;
+    });
+    return [h('h3', { class: 'area-title', text: area.title }), h('div', { class: 'pieces' }, ...chips)];
   }));
 }
 
