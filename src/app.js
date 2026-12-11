@@ -645,7 +645,15 @@ function settingField(plugin, name, spec, previewed) {
     ...(spec.type === 'number' ? { min: '0', max: '1000', step: '1', inputmode: 'numeric' } : {}),
     // An edit starts when the user comes to the field, not when a re-render gives focus back.
     onFocus: () => { if (!restoringFocus) committed = state.settings[plugin]?.[name]; },
+    // Numbers apply when the edit is finished (Enter or leaving the field), so a half-typed 2.5 never reaches the snippet as 2.
     onInput: () => {
+      if (spec.type === 'number') update(); else applyInput();
+    },
+    onChange: () => {
+      if (spec.type === 'number') applyInput();
+    },
+  });
+  function applyInput() {
       const settings = (state.settings[plugin] ??= {});
       if (input.value === '' && !input.validity.badInput) delete settings[name];
       else if (spec.type === 'string') settings[name] = input.value;
@@ -653,8 +661,7 @@ function settingField(plugin, name, spec, previewed) {
       else if (committed === undefined) delete settings[name];
       else settings[name] = committed;
       update();
-    },
-  });
+  }
   if (input !== old && stored !== undefined && stored !== '') input.value = String(stored);
   input.disabled = empty;
   const invalid = spec.type === 'number' && numberError(input);
