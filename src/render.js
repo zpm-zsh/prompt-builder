@@ -34,8 +34,46 @@ export function renderSpans(manifest, variant, settings) {
       name in manifest.settings ? String(settingValue(manifest, settings, name)) : whole),
     classes: (span.style ?? []).map((s) => `c-${s}`),
   }));
-  if (manifest.target === 'segment' && spans.length > 0) {
+  if (manifest.target === 'segment' && spans.some((span) => span.text !== '')) {
     spans.unshift({ text: ' ', classes: [] });
   }
   return spans;
+}
+
+// Settings that change the preview: used by a sample or by a width rule. Others only affect the real prompt.
+export function previewedSettings(manifest) {
+  const names = new Set((manifest.width ?? []).map((rule) => rule.below));
+  for (const variant of manifest.variants) {
+    for (const span of variant.sample) {
+      for (const [, name] of span.text.matchAll(PLACEHOLDER)) names.add(name);
+    }
+  }
+  return names;
+}
+
+// What zsh itself shows for a special prompt left unset, in this session's situation.
+export function zshDefault(lane, flags) {
+  switch (lane) {
+    case 'PROMPT2': return [{ text: 'for> ', classes: [] }];
+    case 'SPROMPT': return [{ text: "zsh: correct 'gti' to 'git' [nyae]? ", classes: [] }];
+    case 'PROMPT_EOL_MARK': return [{ text: flags.root ? '#' : '%', classes: ['c-bold', 'c-reverse'] }];
+    case 'ZCALCPROMPT': return [{ text: '1> ', classes: [] }];
+    default: return null;
+  }
+}
+
+// zsh shows the right prompt only when the line, the right prompt and ZLE_RPROMPT_INDENT (1) leave a column free.
+export function rightPromptNeeds(left, command, right) {
+  return left + command + right + 2;
+}
+
+export function rightPromptFits(left, command, right, cols) {
+  return right === 0 || rightPromptNeeds(left, command, right) <= cols;
+}
+
+export function describeCondition(name, value) {
+  const spec = flagRegistry[name];
+  if (spec.type === 'bool') return value ? spec.on : spec.off;
+  if (spec.type === 'set') return spec.label + ' include ' + value;
+  return spec.label + ': ' + value;
 }

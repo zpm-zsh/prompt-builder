@@ -2,12 +2,16 @@
   "root": {
     "type": "bool",
     "default": false,
-    "label": "Running as root"
+    "label": "Running as root",
+    "on": "running as root",
+    "off": "not running as root"
   },
   "ssh": {
     "type": "bool",
     "default": false,
-    "label": "Over SSH"
+    "label": "Over SSH",
+    "on": "over SSH",
+    "off": "not over SSH"
   },
   "exit": {
     "type": "enum",
@@ -16,7 +20,7 @@
       "error"
     ],
     "default": "ok",
-    "label": "Last command"
+    "label": "Exit status"
   },
   "duration": {
     "type": "enum",
@@ -55,7 +59,9 @@
   "jobs": {
     "type": "bool",
     "default": false,
-    "label": "Background jobs"
+    "label": "Background jobs",
+    "on": "background jobs are on",
+    "off": "no background jobs are running"
   },
   "keymap": {
     "type": "enum",
@@ -69,7 +75,9 @@
   "nested": {
     "type": "bool",
     "default": false,
-    "label": "Nested shell"
+    "label": "Nested shell",
+    "on": "in a nested shell",
+    "off": "not in a nested shell"
   },
   "battery": {
     "type": "enum",

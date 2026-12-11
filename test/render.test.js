@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { defaultFlags, effectiveVariant, renderSpans } from '../src/render.js';
+import {
+  defaultFlags, describeCondition, effectiveVariant, previewedSettings, renderSpans, rightPromptFits, rightPromptNeeds, zshDefault,
+} from '../src/render.js';
 
 const git = JSON.parse(readFileSync(new URL('./fixtures/valid.json', import.meta.url), 'utf8'));
 const gitWithFlags = {
@@ -70,4 +72,47 @@ test('set flag matches by membership', () => {
   const m = seg([['node', { projects: 'node' }], ['hidden']]);
   assert.equal(effectiveVariant(m, {}, 120, { projects: ['php', 'node'] }).id, 'node');
   assert.equal(effectiveVariant(m, {}, 120, { projects: ['php'] }).id, 'hidden');
+});
+
+test('no leading space when every span renders empty', () => {
+  const m = { target: 'segment', settings: { PR_X: { type: 'string', default: '' } } };
+  assert.deepEqual(renderSpans(m, { sample: [{ text: '{PR_X}' }] }, {}), [{ text: '', classes: [] }]);
+  assert.equal(renderSpans(m, { sample: [{ text: '{PR_X}' }] }, { PR_X: 'a' })[0].text, ' ');
+});
+
+test('right prompt fit follows zsh', () => {
+  // Checked in real zsh: PROMPT='ab ' RPROMPT='xyz' shows the right prompt at 8 columns, not at 7.
+  assert.equal(rightPromptFits(3, 0, 3, 8), true);
+  assert.equal(rightPromptFits(3, 0, 3, 7), false);
+  assert.equal(rightPromptNeeds(3, 0, 3), 8);
+  assert.equal(rightPromptFits(10, 5, 0, 12), true);
+});
+
+test('zsh defaults for unset special prompts', () => {
+  const flags = defaultFlags();
+  assert.equal(zshDefault('PROMPT2', flags)[0].text, 'for> ');
+  assert.equal(zshDefault('SPROMPT', flags)[0].text, "zsh: correct 'gti' to 'git' [nyae]? ");
+  assert.deepEqual(zshDefault('PROMPT_EOL_MARK', flags), [{ text: '%', classes: ['c-bold', 'c-reverse'] }]);
+  assert.equal(zshDefault('PROMPT_EOL_MARK', { ...flags, root: true })[0].text, '#');
+  assert.equal(zshDefault('ZCALCPROMPT', flags)[0].text, '1> ');
+  assert.equal(zshDefault('PROMPT', flags), null);
+  assert.equal(zshDefault('RPROMPT2', flags), null);
+});
+
+test('settings the preview uses', () => {
+  const names = previewedSettings({
+    ...git,
+    settings: { ...git.settings, PR_GIT_FORMAT: { type: 'string', default: 'x', description: 'd' } },
+  });
+  assert.ok(names.has('PR_GIT_STATUS_CHANGED'));
+  assert.ok(names.has('PR_GIT_MIN_WIDTH'));
+  assert.ok(!names.has('PR_GIT_FORMAT'));
+});
+
+test('conditions read as sentences', () => {
+  assert.equal(describeCondition('root', true), 'running as root');
+  assert.equal(describeCondition('jobs', true), 'background jobs are on');
+  assert.equal(describeCondition('ssh', false), 'not over SSH');
+  assert.equal(describeCondition('projects', 'php'), 'Project files include php');
+  assert.equal(describeCondition('exit', 'error'), 'Exit status: error');
 });
